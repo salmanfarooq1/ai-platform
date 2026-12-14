@@ -1,9 +1,12 @@
 """Pure orchestration for model breaker checks and tenant leases."""
 
+import asyncio
+from contextlib import suppress
 from dataclasses import dataclass
 from uuid import UUID
 
 from gateway.types import ModelLimitOutcome
+from ports.cache import CacheUnavailable
 from ports.model_limits import BreakerState, ModelLimitStore
 from ports.models import ResolvedModel
 
@@ -29,7 +32,13 @@ async def prepare_attempt(
     breaker = await store.check_breaker(fingerprint)
     if breaker is BreakerState.OPEN:
         return ModelLimitCheck(ModelLimitOutcome.BREAKER_OPEN, route_fingerprint=fingerprint)
-    lease_id = await store.acquire_lease(tenant_id)
+    try:
+        lease_id = await store.acquire_lease(tenant_id)
+    except (CacheUnavailable, asyncio.CancelledError):
+        if breaker is BreakerState.TRIAL:
+            with suppress(CacheUnavailable):
+                await store.release_trial(fingerprint)
+        raise
     if lease_id is None:
         if breaker is BreakerState.TRIAL:
             await store.release_trial(fingerprint)
@@ -37,6 +46,10 @@ async def prepare_attempt(
     return ModelLimitCheck(None, tenant_id, lease_id, fingerprint, breaker)
 
 
-async def release_attempt(store: ModelLimitStore, check: ModelLimitCheck) -> None:
-    if check.tenant_id is not None and check.lease_id is not None:
-        await store.release_lease(check.tenant_id, check.lease_id)
+async def release_attempt(store: ModelLimitStore, check: ModelLimitCheck, *, release_trial: bool = False) -> None:
+    try:
+        if release_trial and check.half_open_trial and check.route_fingerprint is not None:
+            await store.release_trial(check.route_fingerprint)
+    finally:
+        if check.tenant_id is not None and check.lease_id is not None:
+            await store.release_lease(check.tenant_id, check.lease_id)

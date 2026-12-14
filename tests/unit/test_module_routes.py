@@ -149,7 +149,7 @@ def test_enabled_router_attribution_survives_fastapi_inclusion(monkeypatch):
 
     def registered_module(name):
         if name == "api.mcp.transport":
-            return SimpleNamespace(handle_messages=unused_transport, handle_sse=unused_transport)
+            return SimpleNamespace(create_legacy_mcp=lambda: (None, unused_transport, unused_transport))
         return SimpleNamespace(router=router if name == "api.agent.router" else APIRouter())
 
     monkeypatch.setattr(api.module_routes, "import_module", registered_module)

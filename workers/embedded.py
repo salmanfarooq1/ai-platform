@@ -7,6 +7,7 @@ processes each one runs its own: the queue is safe for that (`SKIP LOCKED`).
 import asyncio
 import contextlib
 import logging
+import math
 from typing import Any
 
 from adapters.pg_outbox_events import OutboxRelay
@@ -24,10 +25,10 @@ logger = logging.getLogger("workers.embedded")
 class EmbeddedWorkers:
     def __init__(
         self, worker: Worker | None, concurrency: int, relay: OutboxRelay | None, relay_interval: float,
-        schedule: tuple[DbPool, int, float] | None = None,
+        schedule: tuple[DbPool, int, float, int] | None = None,
     ) -> None:
         self._worker, self._concurrency = worker, concurrency
-        self._schedule = schedule  # (pool, default retention days, interval seconds)
+        self._schedule = schedule
         self._stop_scheduler = asyncio.Event()
         self._scheduler_task: asyncio.Task[None] | None = None
         self._relay, self._relay_interval = relay, relay_interval
@@ -40,8 +41,10 @@ class EmbeddedWorkers:
         if self._relay is not None:
             self._relay_task = asyncio.create_task(self._relay_loop())
         if self._schedule is not None:
-            pool, days, interval = self._schedule
-            self._scheduler_task = asyncio.create_task(run_scheduler(pool, days, interval, self._stop_scheduler))
+            pool, days, interval, pending_seconds = self._schedule
+            self._scheduler_task = asyncio.create_task(
+                run_scheduler(pool, days, interval, self._stop_scheduler, usage_pending_seconds=pending_seconds),
+            )
 
     async def _relay_loop(self) -> None:
         assert self._relay is not None
@@ -81,7 +84,9 @@ def start_embedded(
         worker = make_worker(settings, pool, handlers, adapters.events, name="embedded", shutdown_grace=5.0)
     relay_obj, relay_cfg = make_relay(settings, pool) if relay else (None, None)
     interval = settings.retention_schedule_interval_seconds
-    schedule = (pool, settings.decision_retention_days, interval) if workers > 0 and interval > 0 else None
+    schedule = (
+        pool, settings.decision_retention_days, interval, math.ceil(settings.model_call_timeout_seconds + 60),
+    ) if workers > 0 and interval > 0 else None
     embedded = EmbeddedWorkers(worker, workers, relay_obj, relay_cfg.interval if relay_cfg else 1.0, schedule)
     embedded.start()
     return embedded

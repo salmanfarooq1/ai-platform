@@ -1,0 +1,19 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Baseline: the schema that core/database/schema.sql used to define.
+INFO  [alembic.runtime.migration] Running upgrade 0001 -> 0002, Identity and tenancy: tenants, principals, API keys, knowledge bases, tenant_id and row-level security.
+INFO  [alembic.runtime.migration] Running upgrade 0002 -> 0003, Principal lookup for JWT authentication: one more narrow SECURITY DEFINER function.
+INFO  [alembic.runtime.migration] Running upgrade 0003 -> 0004, Least privilege for the app role: it only reads the identity tables.
+INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, Gateway: versioned tenant policies and the decision record.
+INFO  [alembic.runtime.migration] Running upgrade 0005 -> 0006, Preview principal lookup: one more narrow SECURITY DEFINER function (Sprint 005, web edge).
+INFO  [alembic.runtime.migration] Running upgrade 0006 -> 0007, Embedding provenance and run provenance (Sprint 006).
+INFO  [alembic.runtime.migration] Running upgrade 0007 -> 0008, Durable jobs, the transactional outbox and consumer dedupe (Sprint 007).
+INFO  [alembic.runtime.migration] Running upgrade 0008 -> 0009, Trust baseline: the decision hash chain, retention, eval runs and the metrics reads (Sprint 008).
+INFO  [alembic.runtime.migration] Running upgrade 0009 -> 0010, Sandboxed agent runs: the sandbox event log and the run tokens (Sprint 009).
+INFO  [alembic.runtime.migration] Running upgrade 0010 -> 0011, Decision record versions, deployment shape probe and module-filtered job claims (Sprint 012).
+INFO  [alembic.runtime.migration] Running upgrade 0011 -> 0012, How often a job was put off, not failed (Sprint 015).
+INFO  [alembic.runtime.migration] Running upgrade 0012 -> 0013, Relabel hosted embedding provenance to the runtime label (hosted-deploy fix).
+INFO  [alembic.runtime.migration] Running upgrade 0013 -> 0014, Register the tenant principals allowed to use the Gateway protocol front.
+serial: decisions=1000 decisions_per_second=234.60 p50_added_ms=3.982 p95_added_ms=5.896
+8-way: decisions=8000 decisions_per_second=293.15 p50_added_ms=15.246 p95_added_ms=24.764
+32-way: decisions=32000 decisions_per_second=302.93 p50_added_ms=56.573 p95_added_ms=87.723

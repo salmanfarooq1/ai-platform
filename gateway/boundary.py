@@ -22,6 +22,7 @@ SCOPE_ACTIONS: dict[str, frozenset[str]] = {
     # ingest embeds the file, so writing needs the embedding model too
     Scope.KB_WRITE.value: frozenset({ActionKind.KB_WRITE.value, ActionKind.MODEL_INVOKE.value, ActionKind.SYSTEM_READ.value}),
     Scope.QUERY.value: frozenset({
+        ActionKind.GATEWAY_MCP_LIST.value, ActionKind.GATEWAY_MCP_CALL.value, ActionKind.GATEWAY_TEST_RUN.value,
         ActionKind.KB_READ.value, ActionKind.MODEL_INVOKE.value, ActionKind.TOOL_CALL.value, ActionKind.FEEDBACK_WRITE.value, ActionKind.SYSTEM_READ.value,
     }),
     Scope.AGENT.value: frozenset({

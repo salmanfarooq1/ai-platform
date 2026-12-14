@@ -59,5 +59,6 @@ console.log(JSON.stringify(m.exports.default.webServer.map(x => x.command).filte
 '''
     result = subprocess.run(['node', '-e', program], cwd=ROOT / 'ui', env=dict(os.environ, POETRY=str(override)), text=True, capture_output=True, check=True)
     commands = json.loads(result.stdout)
-    assert len(commands) == 4
+    assert len(commands) == 5
+    assert sum('--gateway-proxy' in command for command in commands) == 1
     assert all(shlex.split(command)[0] == str(override) for command in commands)

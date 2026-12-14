@@ -11,7 +11,7 @@ Every affected journey uses the real API, enforces the same permissions and modu
 | 013 | Existing Decisions and receipt views display resolved model/provider, region, immutable identity and the per-stage list from the signed record. No new page is required. |
 | 014 | Reference-company journeys through existing Decisions and Modules pages; no new page is required. |
 | 015 | Restore and lifecycle drills verify the restored existing console and receipt journey. Infrastructure commands do not require a new console page. |
-| 016 | Governance > MCP registry approval/reapproval flows and Governance > Agents registration and stop controls; Gateway Test sends a real request and shows reached stages from the signed record; showback by cost centre. |
+| 016 | Governance > MCP registry approval/reapproval and Agents registration/stop. Gateway > Test with signed stages, Connect clients and Models and providers. Usage > cost centre showback with incomplete accounting visible. |
 | 019 | Governance > Guardrails library, ordered bindings and activity counts from decision records; approval queue and Oversight log; run Stop/Override; shared inbox behavior. |
 | 020 | Platform > Identity and OIDC sign-in; delegation chain on agent runs. |
 | 017 | Evidence > Receipts lookup, signature/key/attestation status and verification; Evidence > Audit search and export. |

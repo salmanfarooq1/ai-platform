@@ -7,7 +7,9 @@ import pytest
 from asgi_lifespan import LifespanManager
 
 from core.modules import EDITIONS, edition_for
+from ports.models import ModelUse
 from tests import harness
+from tests.fakes import make_fake_catalog
 
 pytestmark = pytest.mark.edition_smoke
 
@@ -35,6 +37,9 @@ async def test_edition_smoke(monkeypatch, database_url, app_database_url, clean_
         "llm": fake_llm,
         "chat": fake_llm,
         "embeddings": fake_embeddings,
+        "model_catalog": make_fake_catalog(configured, extra_uses=(
+            {configured.verifier_model: {ModelUse.CHAT}} if configured.verifier_model else {}
+        )),
         "cache": RedisCache(harness.REDIS_URL, configured.embedding_dim),
         "objects": LocalObjectStore(tmp_path),
     })

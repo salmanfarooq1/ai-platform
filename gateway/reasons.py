@@ -19,6 +19,17 @@ class ReasonInfo:
 
 
 _ENTRIES = (
+    ReasonInfo("test_key_inactive", "Test key unavailable", "Generate a current Gateway Test key.", None, "boundary"),
+    ReasonInfo("mcp_header_mismatch", "MCP header mismatch", "The MCP headers and message must agree.", None, "boundary"),
+    ReasonInfo("tool_definition_changed", "Tool approval required", "Approve the current tool definition before use.", None, "boundary"),
+    ReasonInfo("request_context_missing", "Agent context required", "Supply the registered agent, run, purpose and trace headers.", None, "boundary"),
+    ReasonInfo("delegation_unsupported", "Delegation unavailable", "Delegated credentials cannot execute Gateway calls.", None, "boundary"),
+    ReasonInfo("agent_stopped", "Agent stopped", "A tenant administrator stopped this agent.", None, "boundary"),
+    ReasonInfo("agent_unregistered", "Agent unavailable", "The caller has no matching active agent registration.", None, "boundary"),
+    ReasonInfo("registry_revision_changed", "Agent registration changed", "Retry using the current registration.", None, "boundary"),
+    ReasonInfo("credential_expired", "Credential expired", "The credential expired before dispatch.", None, "boundary"),
+    ReasonInfo("request_invalid", "Invalid Gateway request", "The request did not meet the protocol contract.", None, "boundary"),
+    ReasonInfo("public_model_unknown", "Public model unavailable", "This public model is not configured for this operation.", None, "boundary"),
     ReasonInfo("allowed", "Allowed", "The call passed every check.", None, "allow"),
     ReasonInfo(
         "no_principal", "No identity", "The call had no verified identity, so it was stopped.", None, "principal",

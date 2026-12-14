@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '@/api/endpoints'
+import { useSession } from '@/app/session'
+import { GatewayShowback } from '@/features/gateway/showback'
 import type { UsageSummary } from '@/api/types'
 import { EmptyState, ErrorState, PageHeader, TableSkeleton } from '@/components/governance/states'
 import { Select } from '@/components/ui/select'
@@ -67,6 +69,7 @@ export function UsageView({ data }: { data: UsageSummary }) {
 }
 
 export default function UsagePage() {
+  const { can } = useSession()
   const [days, setDays] = useState(7)
   const q = useQuery({ queryKey: ['usage', days], queryFn: () => api.usage(days), retry: false })
   return (
@@ -92,6 +95,7 @@ export default function UsagePage() {
       ) : null}
       {q.error ? <ErrorState error={q.error} onRetry={() => void q.refetch()} title="Could not load usage." /> : null}
       {q.data ? <UsageView data={q.data} /> : null}
+      {can('audit:read') ? <GatewayShowback key={days} days={days} /> : null}
     </div>
   )
 }

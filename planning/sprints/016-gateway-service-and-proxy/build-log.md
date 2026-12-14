@@ -21,3 +21,34 @@
 
 ## Scope note
 Preparation only against the accepted Sprint 011 source plus Sprint 012/013 boundary decisions and Sprint 016 readiness. No implementation, tests, protocol research, environment changes, or acceptance claim.
+
+## Architect planning handoff
+
+- The source map above is historical. The full pack was drafted against the later main snapshot recorded in the pre-start review. The 013 ModelCaller, stage evidence and 015 local lifecycle files are present there.
+- Checked the published MCP protocol and pinned SDK sources. Added the missing trust, execution, data, UI and operating contracts and the acceptance runner.
+- Static pack checks only. Capture the real baseline and image verification in WP0 once an implementation environment is provisioned.
+
+## Implementation worktree
+
+- Checked out `main` at `e2e24145c60f627f2aa72492dfd2bdcca975ed17` and applied the pack on `sprint/016-gateway-service-and-proxy`. Owner authorized implementation.
+- Verified both candidate image manifests. The SeaweedFS amd64 artifact passed Grype 0.119.0's fixed-critical check from its immutable registry manifest. Updated the serving and init pins together. A registry scan does not replace the unchanged full Docker image gate or live S3 verification.
+- Added migration 0014, a tenant-bound registry, audited registration and revisioned stop state, and an admin console page. Kept actual execution on existing routes while the external protocol fronts remain unfinished.
+- Replaced shared legacy MCP runtime dependencies with application-owned SDK/transport state and request-local context. Added an interleaved two-app regression.
+- Docker reported `no space left on device` when unpacking SeaweedFS and the pinned PostgreSQL image. PostgreSQL failed again after freeing temporary caches and running the pull alone. The required live tiers and image gate remain open.
+
+## Cloud continuation
+
+- Recovered real integration testing by extracting binaries and modules from the locked PostgreSQL and Valkey images. Only the test fixture changed. The production images, scanner and skip rules are unchanged.
+- Added the standalone operator route set and startup cleanup. Live checks caught fixture teardown missing `gateway_agents`; the cleanup now lists it explicitly and keeps the foreign key intact.
+- Verified the populated-schema upgrade and live dual-app MCP tool dispatch. The Docker image gate remains blocked by the VFS storage limit.
+
+## Proxy, operations and Cloud recovery
+
+- Added issuer-audience admission, tenant-bound agent context, dispatch revision checks, per-attempt model decisions and buffered model responses. The models and Gateway Test share the same executor.
+- Added the app-owned MCP 2026-07-28 transport with canonical resource discovery, header validation, separate peer credentials, local approval revisions and fresh definition checks. Stopping an agent takes effect at the next dispatch boundary.
+- Added browser operator journeys, signed context verification, usage intent reconciliation, Kubernetes egress policy generation and release smoke, load, egress and recovery commands.
+- Recovered the original Cloud worktree after container provisioning returned HTTP 500. Exported the recovered worktree and confirmed the patch applies to the original baseline. Recreated the isolated PostgreSQL and Valkey fixtures because their temporary directories had been cleared by the restart.
+- Fixed the Playwright configuration regression assertion to verify the fifth configured Python server and its Poetry override. Retained the original override checks.
+- Verified the pinned SeaweedFS 4.54 layer checksum and ran the existing live S3 and signed URL suite on its binary. Ten contract cases passed with zero skips.
+- Found a tenant-row lock collision between policy publication and in-flight usage foreign-key checks. Policy writers now take `FOR NO KEY UPDATE`, preserving writer serialization while allowing usage checks. The shared async test fixture publishes from a worker thread.
+- The Terra 6.1 final review found an unsafe database-to-Redis accounting handoff and per-call loss of sub-microdollar costs. Replaced the handoff with exact durable totals read at admission. The review also led to cleanup for abandoned half-open trials, governed MCP discovery and ping, and audit-scoped model status in the API and console.

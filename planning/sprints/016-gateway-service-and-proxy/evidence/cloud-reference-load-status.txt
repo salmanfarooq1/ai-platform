@@ -1,0 +1,1 @@
+GATEWAY_LOAD_CONFIG is required for the isolated reference deployment

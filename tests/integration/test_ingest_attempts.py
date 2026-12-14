@@ -33,7 +33,7 @@ async def test_each_batch_is_authorized_at_run_time(app, client, tenant_a, datab
 
     settings = get_settings()
     alias = str(settings.embed_model)
-    publish(database_url, tenant_a, {"allowed_kbs": ["legal"], "allowed_models": [alias], "allowed_tools": "*"})
+    await publish(database_url, tenant_a, {"allowed_kbs": ["legal"], "allowed_models": [alias], "allowed_tools": "*"})
     await stop_workers(app)
     before = len(fake_embeddings.calls)
     accepted = await client.post(
@@ -61,7 +61,7 @@ async def test_each_batch_is_authorized_at_run_time(app, client, tenant_a, datab
     )
     assert denied.status_code == 202, denied.text
     denied_id = denied.json()["job_id"]
-    publish(database_url, tenant_a, {"allowed_kbs": ["legal"], "allowed_models": [], "allowed_tools": "*"})
+    await publish(database_url, tenant_a, {"allowed_kbs": ["legal"], "allowed_models": [], "allowed_tools": "*"})
     failed = await _run_queued_ingest(app, denied_id)
     denied_row = await owner_pool.fetchrow(
         "SELECT request_id, outcome, reason FROM gateway_decisions WHERE action = 'model.invoke' AND request_id = $1",

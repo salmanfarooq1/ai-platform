@@ -97,3 +97,16 @@ export interface RequestFilters {
   since?: string
   include_console_reads?: boolean
 }
+
+export type AgentPage = S['AgentPage']
+export type RegisteredAgent = S['RegisteredAgent']
+export type Registration = S['Registration']
+export type StopUpdate = S['StopUpdate']
+export type GatewayClientSetup = S['ClientSetup']
+export type GatewayRouteStatus = S['RouteStatus']
+export type GatewayPeerList = S['ServerList']
+export type GatewayPeer = S['Server']
+export type GatewayCatalog = S['Catalog']
+export type GatewayTool = S['ToolDefinition']
+export type GatewayShowback = S['ShowbackPage']
+export type GatewayTestKey = S['IssuedTestKey']

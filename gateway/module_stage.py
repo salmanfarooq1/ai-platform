@@ -12,6 +12,12 @@ ACTION_MODULES: dict[ActionKind, str] = {
     ActionKind.ANALYTICS_READ: "gateway",
     ActionKind.AUDIT_READ: "gateway",
     ActionKind.SYSTEM_READ: "gateway",
+    ActionKind.GATEWAY_AGENT_MANAGE: "gateway",
+    ActionKind.GATEWAY_TEST_MANAGE: "gateway",
+    ActionKind.GATEWAY_TEST_RUN: "gateway",
+    ActionKind.GATEWAY_MCP_MANAGE: "gateway",
+    ActionKind.GATEWAY_MCP_LIST: "gateway",
+    ActionKind.GATEWAY_MCP_CALL: "gateway",
 }
 
 

@@ -2,6 +2,8 @@
 import hashlib
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
@@ -25,12 +27,38 @@ class ActionKind(str, Enum):
     ANALYTICS_READ = "analytics.read"
     AUDIT_READ = "audit.read"
     SYSTEM_READ = "system.read"
+    GATEWAY_AGENT_MANAGE = "gateway.agent.manage"
+    GATEWAY_TEST_MANAGE = "gateway.test.manage"
+    GATEWAY_TEST_RUN = "gateway.test.run"
+    GATEWAY_MCP_MANAGE = "gateway.mcp.manage"
+    GATEWAY_MCP_LIST = "gateway.mcp.list"
+    GATEWAY_MCP_CALL = "gateway.mcp.call"
 
 
 class ModelLimitOutcome(str, Enum):
     BREAKER_OPEN = "breaker_open"
     CONCURRENCY_LIMIT = "concurrency_limit"
     DEPENDENCY_UNAVAILABLE = "dependency_unavailable"
+
+
+GatewayRefusal = Literal[
+    "request_context_missing", "delegation_unsupported", "agent_stopped", "agent_unregistered",
+    "registry_revision_changed", "dependency_unavailable", "request_invalid", "public_model_unknown",
+    "missing_scope", "credential_expired", "mcp_header_mismatch", "tool_definition_changed", "tool_argument_not_allowed", "tool_not_allowed", "test_key_inactive",
+]
+
+
+@dataclass(frozen=True)
+class GatewayCall:
+    agent_id: UUID
+    run_id: UUID
+    purpose: str
+    trace_id: str
+    cost_centre: str | None
+    revision: int
+    payload_hash: str | None = None
+    tool_sha256: str | None = None
+    tool_revision: int | None = None
 
 
 @dataclass(frozen=True)
@@ -50,6 +78,7 @@ class Action:
     input_text: str | None = field(default=None, repr=False, compare=False)
     rate: bool = False
     budget: bool = False
+    gateway_refusal: GatewayRefusal | None = None
     # What a tool call passes to the tool. Checked against the policy's `tool_arguments` schema. Like `input_text`
     # it is never stored, logged or shown in `repr`: a deny records the reason code only.
     arguments: Mapping[str, Any] | None = field(default=None, repr=False, compare=False)
@@ -81,6 +110,7 @@ class Decision:
     policy_version: int | None = None
     message: str = ""
     headers: Mapping[str, str] = field(default_factory=dict)
+    decision_id: UUID | None = None
 
 
 ALLOW_REASON = "allowed"
@@ -111,6 +141,7 @@ class GatewayRuntime:
     decisions: DecisionSink
     enabled_modules: frozenset[str]
     events: EventBus | None = None
+    gateway_usage: Callable[[UUID, date], Awaitable[tuple[int, Decimal]]] | None = None
 
 
 @dataclass
@@ -131,3 +162,4 @@ class EnforcementContext:
     execution_id: UUID | None = None
     required_module: str | None = None
     guardrail_rule_ids: tuple[str, ...] = ()
+    gateway_call: GatewayCall | None = None

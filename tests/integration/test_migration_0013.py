@@ -35,7 +35,7 @@ def test_only_bare_hosted_labels_are_relabelled_and_a_rerun_changes_nothing(blan
         _exec(blank_db, "INSERT INTO documents (tenant_id, document_id, namespace, content, embedding, embedding_model, "
                         f"embedding_dim) VALUES (%s, %s, 'legal', 'chunk', {VECTOR_SQL}, %s, 768)",
               (tenant, document_id, before))
-    harness.migrate(blank_db)
+    harness.migrate(blank_db, "0013")
     assert _exec(blank_db, "SELECT version_num FROM alembic_version") == [("0013",)]
     expected = sorted((document_id, after) for document_id, (_, after) in LABELS.items())
     assert _exec(blank_db, "SELECT document_id, embedding_model FROM documents ORDER BY document_id") == expected

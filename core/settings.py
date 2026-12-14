@@ -6,16 +6,28 @@ process never starts half-configured (strict rule 14). Secrets are referred to b
 env var name only and never appear in error messages.
 """
 import os
+import re
 import stat
 from contextlib import contextmanager
 from functools import lru_cache
+from hashlib import sha256
+from ipaddress import ip_address
 from pathlib import Path
 from typing import Any, Iterator, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from dotenv import load_dotenv
-from pydantic import Field, PrivateAttr, SecretStr, ValidationError, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    SecretStr,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Mode = Literal["local", "public-preview", "prod"]
@@ -104,6 +116,64 @@ def read_signing_key_file(path: str) -> str:
         raise ValueError("RECEIPT_SIGNING_KEY_FILE is missing, unreadable, unsafe or malformed") from None
 
 
+class GatewayModelRoute(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    chat: list[str] = Field(default_factory=list, max_length=4)
+    embeddings: list[str] = Field(default_factory=list, max_length=4)
+
+    @model_validator(mode="after")
+    def validate_candidates(self) -> "GatewayModelRoute":
+        if not self.chat and not self.embeddings:
+            raise ValueError("Each virtual model needs at least one configured route")
+        for candidates in (self.chat, self.embeddings):
+            if len(set(candidates)) != len(candidates) or any(
+                not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_./:@-]{0,199}", alias) or "/" not in alias
+                for alias in candidates
+            ):
+                raise ValueError("Invalid or duplicate Gateway model candidate")
+        return self
+
+
+class GatewayMcpServer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str
+    pinned_ip: str
+    secret_ref: str = Field(repr=False)
+    tools: frozenset[str]
+
+    @property
+    def fingerprint(self) -> str:
+        return sha256(f"{self.url}\n{self.pinned_ip}".encode()).hexdigest()
+
+    @model_validator(mode="after")
+    def validate_peer(self) -> "GatewayMcpServer":
+        from ports.models import SecretRef
+
+        url = urlsplit(self.url)
+        if (
+            url.scheme != "https" or not url.hostname or not re.fullmatch(r"[a-zA-Z0-9.-]+", url.hostname)
+            or url.username is not None or url.password is not None or not url.path.startswith("/")
+            or url.query or url.fragment or url.port not in (None, 443)
+            or any(ord(c) < 33 or ord(c) > 126 or c == "\\" for c in self.url)
+        ):
+            raise ValueError("A Gateway MCP peer requires an HTTPS resource URL on port 443")
+        host_ip = ip_address(self.pinned_ip)
+        if host_ip.version != 4 or not host_ip.is_global or host_ip.is_multicast:
+            raise ValueError("A Gateway MCP peer requires an approved public IPv4 address")
+        SecretRef.parse(self.secret_ref)
+        if not self.tools or len(self.tools) > 64 or any(
+            not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", name) for name in self.tools
+        ):
+            raise ValueError("A Gateway MCP peer requires a bounded tool allowlist")
+        return self
+
+
+class GatewayTestTarget(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    agent_id: UUID
+    model: str
+
+
 class Settings(BaseSettings):
     """Typed view of the environment. Field names equal env var names (case-insensitive)."""
 
@@ -115,6 +185,33 @@ class Settings(BaseSettings):
     )
     enabled_modules: str = Field(
         default="all", description="Comma-separated enabled modules, or `all`; the gateway module is always required.",
+    )
+
+    gateway_deployment: Literal["embedded", "standalone"] = Field(
+        default="embedded",
+        description="Use the full application or the standalone Gateway API route set.",
+    )
+
+    mcp_legacy_sse: bool = Field(
+        default=False, description="Enable the legacy Agents MCP SSE and message routes for an embedded deployment.",
+    )
+
+    gateway_resource_url: str | None = Field(
+        default=None, description="Trusted canonical MCP resource URL ending in /v1/mcp; enables the external JWT audience.",
+    )
+    gateway_purpose_codes: frozenset[str] = Field(
+        default=frozenset(), description="JSON array of accepted external Gateway purpose codes.",
+    )
+    gateway_model_routes: dict[str, GatewayModelRoute] = Field(
+        default_factory=dict, description="JSON object of public model names and ordered chat or embeddings catalog aliases.",
+    )
+
+    gateway_test_targets: dict[UUID, GatewayTestTarget] = Field(
+        default_factory=dict, description="JSON mapping from tenant UUID to the registered test agent and public chat model.",
+    )
+
+    gateway_mcp_servers: dict[str, GatewayMcpServer] = Field(
+        default_factory=dict, description="Configured MCP upstream URLs, public IP pins, secret references and tool allowlists.",
     )
 
     mode: Mode = Field(
@@ -430,6 +527,50 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SECRET must be at least 32 characters")
         if (self.jwt_jwks_url or self.jwt_secret) and not (self.jwt_issuer and self.jwt_audience):
             raise ValueError("JWT_ISSUER and JWT_AUDIENCE must be set when JWT verification is configured")
+        if len(self.gateway_test_targets) > 256 or self.gateway_test_targets and (
+            "gateway-test" not in self.gateway_purpose_codes or any(
+                target.model not in self.gateway_model_routes or not self.gateway_model_routes[target.model].chat
+                for target in self.gateway_test_targets.values()
+            )
+        ):
+            raise ValueError("Gateway Test requires registered targets, configured public chat routes, and gateway-test purpose")
+        if self.mode != "local" and any(
+            not peer.secret_ref.startswith("file:") for peer in self.gateway_mcp_servers.values()
+        ):
+            raise ValueError("Hosted Gateway MCP credentials require protected secret files")
+        if self.gateway_mcp_servers and not self.gateway_resource_url:
+            raise ValueError("GATEWAY_MCP_SERVERS requires GATEWAY_RESOURCE_URL")
+        if len(self.gateway_mcp_servers) > 32 or any(
+            not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", key) for key in self.gateway_mcp_servers
+        ):
+            raise ValueError("GATEWAY_MCP_SERVERS has invalid server keys")
+        if self.gateway_model_routes and not self.gateway_resource_url:
+            raise ValueError("GATEWAY_MODEL_ROUTES requires GATEWAY_RESOURCE_URL")
+        if self.gateway_resource_url:
+            resource = urlsplit(self.gateway_resource_url)
+            local_http = self.mode == "local" and resource.scheme == "http" and resource.hostname in {
+                "localhost", "127.0.0.1", "::1",
+            }
+            if (
+                any(not (33 <= ord(char) <= 126) or char in '\"' for char in self.gateway_resource_url)
+                or (resource.scheme != "https" and not local_http)
+                or not resource.hostname or resource.username is not None or resource.password is not None
+                or resource.path != "/v1/mcp" or resource.query or resource.fragment or resource.port == 0
+            ):
+                raise ValueError("GATEWAY_RESOURCE_URL must be the canonical HTTPS /v1/mcp resource")
+            if not self.jwt_enabled or self.jwt_audience == self.gateway_resource_url:
+                raise ValueError("Gateway execution requires JWT verification and a distinct resource audience")
+            if self.mode != "local" and (not self.jwt_jwks_url or urlsplit(self.jwt_jwks_url).scheme != "https"):
+                raise ValueError("Hosted Gateway execution requires an HTTPS JWT_JWKS_URL")
+            if not self.gateway_purpose_codes or len(self.gateway_purpose_codes) > 32 or any(
+                not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", code) for code in self.gateway_purpose_codes
+            ):
+                raise ValueError("GATEWAY_PURPOSE_CODES must contain valid purpose codes")
+            if len(self.gateway_model_routes) > 64 or any(
+                not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}", alias)
+                for alias in self.gateway_model_routes
+            ):
+                raise ValueError("GATEWAY_MODEL_ROUTES has invalid public model names")
         if self.preview_principal_id is not None and self.mode == "prod":
             raise ValueError("PREVIEW_PRINCIPAL_ID must not be set when MODE=prod (preview sessions are for local and public-preview)")
         if self.agent_runtime == "openshell":
@@ -505,6 +646,13 @@ class Settings(BaseSettings):
                 configured_hosted.append(alias)
         if configured_hosted and not self.deploy_region:
             raise ValueError("DEPLOY_REGION must be set when a hosted model provider is configured")
+        if self.gateway_deployment == "standalone":
+            if self.enabled_module_names - {"gateway", "evidence"}:
+                raise ValueError("Standalone Gateway requires ENABLED_MODULES=gateway or gateway,evidence")
+            if self.embedded_workers or self.embedded_relay:
+                raise ValueError("Standalone Gateway cannot start EMBEDDED_WORKERS or EMBEDDED_RELAY")
+            if self.mode == "public-preview":
+                raise ValueError("Standalone Gateway does not support MODE=public-preview")
         if "agents" in self.enabled_module_names and not self.verifier_model:
             raise ValueError("VERIFIER_MODEL must be set when the Agents module is enabled")
         if self.deploy_region:

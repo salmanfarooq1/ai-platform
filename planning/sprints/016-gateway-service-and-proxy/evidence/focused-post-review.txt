@@ -1,0 +1,7 @@
+....................................................................s    [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/e2e/test_mcp.py:128: Postgres is not reachable at localhost:5432/postgres: connection to server at "localhost" (::1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+connection to server at "localhost" (127.0.0.1), port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+68 passed, 1 skipped in 12.69s

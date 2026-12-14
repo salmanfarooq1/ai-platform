@@ -17,6 +17,11 @@ For anyone who runs the platform. It lists every setting, what it does, its defa
 | `public-preview` | a hosted instance open to visitors, with an optional read-only preview session | `DATABASE_URL`, `REDIS_URL` and either `RECEIPT_SIGNING_KEY_FILE` or `RECEIPT_SIGNING_KEY`. Every configured model must have a price, or the process refuses to start |
 | `prod` | a production instance | the same as `public-preview`. `PREVIEW_PRINCIPAL_ID` is refused |
 
+`GATEWAY_DEPLOYMENT=standalone` limits the API to Gateway operator routes. It requires
+`ENABLED_MODULES=gateway` or `gateway,evidence`, leaves the worker and relay in separate
+processes, and refuses public-preview mode. Existing installations default to `embedded`.
+Standalone protocol execution is an open Sprint 016 item.
+
 Some values become required by another choice:
 - `EVENT_BUS=kafka` needs `KAFKA_BOOTSTRAP`. A SASL protocol needs the mechanism, user name and password.
 - `OBJECT_STORE=s3` needs the bucket and its credentials.
@@ -53,6 +58,13 @@ This table is generated from `core/settings.py` by `scripts/docs/generate.py`. D
 
 | Setting | Default | Secret | Purpose |
 |---|---|---|---|
+| `GATEWAY_DEPLOYMENT` | `embedded` | no | Use the full application or the standalone Gateway API route set. |
+| `MCP_LEGACY_SSE` | `false` | no | Enable the legacy Agents MCP SSE and message routes for an embedded deployment. |
+| `GATEWAY_RESOURCE_URL` | unset | no | Trusted canonical MCP resource URL ending in /v1/mcp; enables the external JWT audience. |
+| `GATEWAY_PURPOSE_CODES` | `frozenset()` | no | JSON array of accepted external Gateway purpose codes. |
+| `GATEWAY_MODEL_ROUTES` | `PydanticUndefined` | no | JSON object of public model names and ordered chat or embeddings catalog aliases. |
+| `GATEWAY_TEST_TARGETS` | `PydanticUndefined` | no | JSON mapping from tenant UUID to the registered test agent and public chat model. |
+| `GATEWAY_MCP_SERVERS` | `PydanticUndefined` | no | Configured MCP upstream URLs, public IP pins, secret references and tool allowlists. |
 | `MODE` | `local` | no | Deployment mode: `local`, `public-preview` or `prod`. It picks the model defaults and which values are required. |
 | `DATABASE_URL` | unset | yes | Postgres URL the app connects with. It must be a role that is neither superuser nor BYPASSRLS. Required outside local mode; local mode defaults to the `gap_app` role of the compose Postgres. |
 | `MIGRATION_DATABASE_URL` | unset | yes | Postgres URL of the owner role, used by Alembic and `scripts/admin/identity.py`. Falls back to `DATABASE_URL`; local mode defaults to the compose superuser. |

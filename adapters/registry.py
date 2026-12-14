@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from typing import Any, cast
 
 import config
+from adapters.http_mcp_peer import HttpMcpPeer
 from adapters.inprocess_events import InProcessEventBus
 from adapters.inprocess_runtime import InProcessAgentRuntime
 from adapters.job_runtime import JobAgentRuntime
@@ -29,7 +30,7 @@ from core.settings import Settings
 from gateway.context import context_to_payload
 from ports import Adapters, AgentRuntime, EventBus, ModelLimitStore, ObjectStore, Runner
 
-PORT_NAMES = ("llm", "chat", "embeddings", "knowledge", "cache", "objects", "events", "runtime", "decisions", "evidence", "data", "lineage", "model_catalog", "model_limits")
+PORT_NAMES = ("llm", "chat", "embeddings", "knowledge", "cache", "objects", "events", "runtime", "decisions", "evidence", "data", "lineage", "model_catalog", "model_limits", "mcp_peer")
 
 
 def _object_store(settings: Settings) -> ObjectStore:
@@ -124,4 +125,5 @@ def build_adapters(
         lineage=pick("lineage", DroppingLineageEmitter),
         model_catalog=pick("model_catalog", lambda: build_model_catalog(settings, model_pricing=config.MODEL_PRICING)),
         model_limits=pick("model_limits", model_limits),
+        mcp_peer=pick("mcp_peer", lambda: HttpMcpPeer(settings.gateway_mcp_servers)),
     )

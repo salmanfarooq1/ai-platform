@@ -55,7 +55,7 @@ The tenant always comes from the credential. A missing or invalid credential get
 | `POST /v1/receipts/verify` | `audit:read` | Verify a receipt with the server's keys |
 | `GET /v1/trust/summary` | `audit:read` | Retention, the eval gate history and the metrics settings |
 | `POST /v1/sandbox/runs/{execution_id}/tools/{name}`, `.../model` | run token | Calls from inside a sandboxed run. A run token is accepted only here, and only for its own run |
-| `GET /v1/mcp/sse`, `POST /v1/mcp/messages` | per tool | The MCP server. Each tool needs the same scope as its REST equivalent |
+| `GET /v1/mcp/sse`, `POST /v1/mcp/messages` | per tool | Legacy Agents MCP when enabled in embedded mode. Each tool uses the scope of its REST equivalent. |
 | `GET /metrics` | none or `admin` | Prometheus metrics |
 
 `GET /v1/decisions?request_id=...` returns the filtered decision list in the Gateway edition with `audit:read` scope and tenant isolation.
@@ -107,6 +107,17 @@ Every allow and deny carries one of these codes. The table is generated from `ga
 <!-- BEGIN GENERATED: reason-codes -->
 | Code | Stage | Title | Meaning | Policy field | HTTP answer |
 |---|---|---|---|---|---|
+| `test_key_inactive` | boundary | Test key unavailable | Generate a current Gateway Test key. | none | 403 `policy_denied` |
+| `mcp_header_mismatch` | boundary | MCP header mismatch | The MCP headers and message must agree. | none | 403 `policy_denied` |
+| `tool_definition_changed` | boundary | Tool approval required | Approve the current tool definition before use. | none | 403 `policy_denied` |
+| `request_context_missing` | boundary | Agent context required | Supply the registered agent, run, purpose and trace headers. | none | 403 `policy_denied` |
+| `delegation_unsupported` | boundary | Delegation unavailable | Delegated credentials cannot execute Gateway calls. | none | 403 `policy_denied` |
+| `agent_stopped` | boundary | Agent stopped | A tenant administrator stopped this agent. | none | 403 `policy_denied` |
+| `agent_unregistered` | boundary | Agent unavailable | The caller has no matching active agent registration. | none | 403 `policy_denied` |
+| `registry_revision_changed` | boundary | Agent registration changed | Retry using the current registration. | none | 403 `policy_denied` |
+| `credential_expired` | boundary | Credential expired | The credential expired before dispatch. | none | 403 `policy_denied` |
+| `request_invalid` | boundary | Invalid Gateway request | The request did not meet the protocol contract. | none | 403 `policy_denied` |
+| `public_model_unknown` | boundary | Public model unavailable | This public model is not configured for this operation. | none | 403 `policy_denied` |
 | `allowed` | allow | Allowed | The call passed every check. | none | none |
 | `no_principal` | principal | No identity | The call had no verified identity, so it was stopped. | none | 403 `policy_denied` |
 | `missing_scope` | boundary | Missing scope | The key does not hold the scope this call needs. | none | 403 `policy_denied` |
@@ -138,3 +149,11 @@ Every allow and deny carries one of these codes. The table is generated from `ga
 | `decision_unrecorded` | record | Decision not recorded | The decision could not be written to the audit log, so the call was stopped. | none | 503 `decision_unrecorded` |
 | `module_disabled` | module | Module unavailable | This capability is not enabled for this edition. | none | 404 `module_disabled` |
 <!-- END GENERATED: reason-codes -->
+
+## External Gateway protocol fronts
+
+Configured model routes expose `POST /v1/chat/completions` and `POST /v1/embeddings`. Chat accepts text messages, a bounded output token budget and buffered SSE. Embeddings accepts one text or a bounded array, returning float vectors of the configured dimension. Calls require the resource-audience issuer JWT plus `X-Agent-ID`, `X-Agent-Run-ID`, `X-Agent-Purpose` and W3C `traceparent`. The application sets `X-Decision-ID` when a decision is available.
+
+The canonical `/v1/mcp` accepts stateless Streamable HTTP 2026-07-28 requests from a supported client. It supports authenticated discovery, ping, tools/list and tools/call. Calls require approved tool definitions and the external request context. Clients discover the resource and issuer at `/.well-known/oauth-protected-resource/v1/mcp`. They must request a token for the advertised resource and send applicable protocol, method, name and parameter mirrors. The upstream adapter accepts bounded JSON replies. Local legacy Agents SSE is an opt-in through `MCP_LEGACY_SSE` in embedded mode.
+
+Tenant administrators configure registry and approval state using the internal operator surface. A Gateway Test key works only on `POST /v1/gateway/test` with an empty JSON object. A CSRF-checked admin session issues and revokes the key. Its target and purpose are selected by deployment configuration. Showback distinguishes settled costs, pending usage and unknown usage. Standalone and embedded call paths generate receipts from the same decision authority.

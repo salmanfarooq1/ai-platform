@@ -37,7 +37,7 @@ PLATFORM_MAX_TOKENS = 100_000
 # One tool-argument schema may not be bigger than this once written as JSON (a policy is read on every request).
 MAX_TOOL_SCHEMA_BYTES = 8_192
 
-# The tools a policy can name in `tool_arguments`: the agent's tools and the MCP tools and resources. `set-policy` refuses
+# Built-in tools a policy can name in `tool_arguments`. Registered external tools are tenant-scoped. `set-policy` refuses
 # any other name, because a typo would protect nothing.
 KNOWN_TOOLS = frozenset({
     "retrieve_chunks", "list_namespaces", "search_documents", "multi_namespace_search", "get_ingestion_status",
@@ -206,7 +206,7 @@ class PythonPolicyEngine:
         if kind in (ActionKind.KB_READ, ActionKind.KB_WRITE) and resource is not None:
             if not boundary.allows_kb(resource):
                 return PolicyVerdict(allowed=False, reason="kb_not_allowed")
-        elif kind is ActionKind.TOOL_CALL:
+        elif kind in (ActionKind.TOOL_CALL, ActionKind.GATEWAY_MCP_CALL):
             if resource is None or not boundary.allows_tool(resource):
                 return PolicyVerdict(allowed=False, reason="tool_not_allowed")
             schema = boundary.tool_arguments.get(resource)

@@ -68,6 +68,14 @@ async def write_decision(pool: DbPool, entry: DecisionEntry, events: EventBus | 
     async with tenant_connection(pool, entry.tenant_id) as conn:
         if entry.outcome == "allow":
             await _insert_chained(conn, entry, decision_id, extensions, values)
+            if entry.usage_intent:
+                await conn.execute(
+                    """
+                    INSERT INTO gateway_model_usage (tenant_id, decision_id, cost_centre, model)
+                    VALUES ($1, $2, $3, $4)
+                    """,
+                    entry.tenant_id, decision_id, extensions["gateway"]["cost_centre"], extensions["model"]["name"],
+                )
         else:
             try:
                 async with conn.transaction():

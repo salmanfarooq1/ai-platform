@@ -59,6 +59,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/agent/registry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Registered Agents */
+        get: operations["list_registered_agents_v1_agent_registry_get"];
+        put?: never;
+        /** Register */
+        post: operations["register_v1_agent_registry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agent/registry/{agent_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Stop
+         * @description Update admission for subsequent external Gateway calls.
+         */
+        put: operations["update_stop_v1_agent_registry__agent_id__stop_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agent/runs": {
         parameters: {
             query?: never;
@@ -235,6 +273,177 @@ export interface paths {
          */
         post: operations["submit_feedback_v1_feedback_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gateway/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Client Setup */
+        get: operations["client_setup_v1_gateway_clients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gateway/mcp/servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Servers */
+        get: operations["servers_v1_gateway_mcp_servers_get"];
+        put?: never;
+        /** Register */
+        post: operations["register_v1_gateway_mcp_servers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gateway/mcp/servers/{server_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog */
+        get: operations["catalog_v1_gateway_mcp_servers__server_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gateway/mcp/servers/{server_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh */
+        post: operations["refresh_v1_gateway_mcp_servers__server_id__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gateway/mcp/servers/{server_id}/tools/{name}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Approve */
+        put: operations["approve_v1_gateway_mcp_servers__server_id__tools__name__approval_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gateway/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Models */
+        get: operations["models_v1_gateway_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gateway/showback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Showback */
+        get: operations["get_showback_v1_gateway_showback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gateway/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run */
+        post: operations["run_v1_gateway_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gateway/test/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue */
+        post: operations["issue_v1_gateway_test_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gateway/test/keys/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke */
+        delete: operations["revoke_v1_gateway_test_keys__key_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -754,6 +963,13 @@ export interface components {
             /** Source Filename */
             source_filename: string;
         };
+        /** AgentPage */
+        AgentPage: {
+            /** Items */
+            items: components["schemas"]["RegisteredAgent"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** AgentRequest */
         AgentRequest: {
             /**
@@ -916,10 +1132,23 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** Approval */
+        Approval: {
+            /** Digest */
+            digest: string;
+            /** Expected Revision */
+            expected_revision: number;
+        };
         /** Body_ingest_v1_ingest_post */
         Body_ingest_v1_ingest_post: {
             /** File */
             file: string;
+        };
+        /** Catalog */
+        Catalog: {
+            /** Items */
+            items: components["schemas"]["ToolDefinition"][];
+            server: components["schemas"]["Server"];
         };
         /** ChatMessage */
         ChatMessage: {
@@ -930,6 +1159,36 @@ export interface components {
              * @enum {string}
              */
             role: "system" | "user" | "assistant";
+        };
+        /** ClientSetup */
+        ClientSetup: {
+            /** Chat Url */
+            chat_url: string | null;
+            /** Embeddings Url */
+            embeddings_url: string | null;
+            /** Issuer */
+            issuer: string | null;
+            /** Purpose Codes */
+            purpose_codes: string[];
+            /** Resource Url */
+            resource_url: string | null;
+            /** Test Agent Id */
+            test_agent_id: string | null;
+            /** Test Model */
+            test_model: string | null;
+        };
+        /** CostCentreUsage */
+        CostCentreUsage: {
+            /** Cost Centre */
+            cost_centre: string | null;
+            /** Cost Usd */
+            cost_usd: string | null;
+            /** Pending */
+            pending: number;
+            /** Settled */
+            settled: number;
+            /** Unknown */
+            unknown: number;
         };
         /** DecisionDetail */
         DecisionDetail: {
@@ -1116,6 +1375,21 @@ export interface components {
             uptime_seconds: number;
             /** Version */
             version: string;
+        };
+        /** IssuedTestKey */
+        IssuedTestKey: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Token */
+            token: string;
         };
         /** Job */
         Job: {
@@ -1446,6 +1720,54 @@ export interface components {
              */
             public_key: string;
         };
+        /** RegisteredAgent */
+        RegisteredAgent: {
+            /** Card Digest */
+            card_digest: string | null;
+            /** Cost Centre */
+            cost_centre: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ours" | "client" | "external";
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /**
+             * Principal Id
+             * Format: uuid
+             */
+            principal_id: string;
+            /** Revision */
+            revision: number;
+            /** Stopped */
+            stopped: boolean;
+        };
+        /** Registration */
+        Registration: {
+            /**
+             * Agent Principal Id
+             * Format: uuid
+             */
+            agent_principal_id: string;
+            /** Card Digest */
+            card_digest?: string | null;
+            /** Cost Centre */
+            cost_centre?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ours" | "client" | "external";
+        };
         /** RequestDetail */
         RequestDetail: {
             /** Decisions */
@@ -1494,6 +1816,31 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
+        };
+        /** Revision */
+        Revision: {
+            /** Expected Revision */
+            expected_revision: number;
+        };
+        /** RouteStatus */
+        RouteStatus: {
+            /** Priority */
+            priority: number;
+            /** Provider */
+            provider?: string | null;
+            /** Public Model */
+            public_model: string;
+            /** Region */
+            region?: string | null;
+            /** State */
+            state: ("closed" | "open" | "trial_available" | "trial_in_progress") | "unavailable";
+            /** Target */
+            target: string;
+            /**
+             * Use
+             * @enum {string}
+             */
+            use: "chat" | "embeddings";
         };
         /**
          * RunDecisionOut
@@ -1644,6 +1991,30 @@ export interface components {
             /** Score */
             score: number;
         };
+        /** Server */
+        Server: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision */
+            revision: number;
+            /** Server Key */
+            server_key: string;
+        };
+        /** ServerList */
+        ServerList: {
+            /** Configured Keys */
+            configured_keys: string[];
+            /** Items */
+            items: components["schemas"]["Server"][];
+        };
+        /** ServerRegistration */
+        ServerRegistration: {
+            /** Server Key */
+            server_key: string;
+        };
         /** SessionInfo */
         SessionInfo: {
             /** Csrf Token */
@@ -1660,10 +2031,24 @@ export interface components {
             scopes: string[];
             tenant: components["schemas"]["TenantInfo"];
         };
+        /** ShowbackPage */
+        ShowbackPage: {
+            /** Items */
+            items: components["schemas"]["CostCentreUsage"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** SignInRequest */
         SignInRequest: {
             /** Api Key */
             api_key: string;
+        };
+        /** StopUpdate */
+        StopUpdate: {
+            /** Expected Revision */
+            expected_revision: number;
+            /** Stopped */
+            stopped: boolean;
         };
         /** TenantInfo */
         TenantInfo: {
@@ -1685,6 +2070,14 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** TestKeyScope */
+        TestKeyScope: {
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+        };
         /** ToolCall */
         ToolCall: {
             /**
@@ -1694,6 +2087,23 @@ export interface components {
             arguments?: {
                 [key: string]: unknown;
             };
+        };
+        /** ToolDefinition */
+        ToolDefinition: {
+            /** Approved Definition */
+            approved_definition: {
+                [key: string]: unknown;
+            } | null;
+            /** Approved Digest */
+            approved_digest: string | null;
+            /** Definition */
+            definition: {
+                [key: string]: unknown;
+            };
+            /** Digest */
+            digest: string;
+            /** Name */
+            name: string;
         };
         /** ToolResult */
         ToolResult: {
@@ -1872,6 +2282,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentAccepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_registered_agents_v1_agent_registry_get: {
+        parameters: {
+            query?: {
+                after?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_v1_agent_registry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Registration"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisteredAgent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_stop_v1_agent_registry__agent_id__stop_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisteredAgent"];
                 };
             };
             /** @description Validation Error */
@@ -2126,6 +2636,315 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    client_setup_v1_gateway_clients_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientSetup"];
+                };
+            };
+        };
+    };
+    servers_v1_gateway_mcp_servers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerList"];
+                };
+            };
+        };
+    };
+    register_v1_gateway_mcp_servers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServerRegistration"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Server"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalog_v1_gateway_mcp_servers__server_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Catalog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_v1_gateway_mcp_servers__server_id__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Revision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Server"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_v1_gateway_mcp_servers__server_id__tools__name__approval_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                server_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Approval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Server"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    models_v1_gateway_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteStatus"][];
+                };
+            };
+        };
+    };
+    get_showback_v1_gateway_showback_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShowbackPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_v1_gateway_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    issue_v1_gateway_test_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestKeyScope"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedTestKey"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_v1_gateway_test_keys__key_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

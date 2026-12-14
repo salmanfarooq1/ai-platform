@@ -15,7 +15,12 @@ The table below is generated from `ports/events.py`, and a unit test checks each
 <!-- BEGIN GENERATED: event-types -->
 | Type | Kafka topic | Source | Subject | Meaning | Data fields |
 |---|---|---|---|---|---|
+| `platform.gateway.usage.reconciled.v1` | `platform.gateway.usage.reconciled` | `/gateway/usage` | the tenant id | A worker closed stale usage intents as unknown. | `unknown_count` |
+| `platform.gateway.test.key.updated.v1` | `platform.gateway.test.key.updated` | `/gateway/test` | the test key id | A tenant operator issued or revoked a test key. | `key_id`, `actor_id`, `agent_id`, `operation` |
+| `platform.gateway.mcp.updated.v1` | `platform.gateway.mcp.updated` | `/gateway/mcp` | the MCP server id | A tenant operator changed the MCP registry. | `server_id`, `actor_id`, `revision`, `operation` |
 | `platform.gateway.decision.v1` | `platform.gateway.decision` | `/gateway` | the decision id | The gateway recorded a decision, allow or deny. It is written in the decision's transaction. It holds the verdict and ids, never the input text or its hash. | `decision_id`, `outcome`, `stage`, `reason`, `action`, `resource`, `request_id`, `execution_id` |
+| `platform.gateway.agent.registered.v1` | `platform.gateway.agent.registered` | `/gateway/agents` | the agent id | A tenant administrator registered a gateway agent. | `agent_id`, `actor_id`, `stopped`, `revision` |
+| `platform.gateway.agent.updated.v1` | `platform.gateway.agent.updated` | `/gateway/agents` | the agent id | A tenant administrator changed the agent stop state. | `agent_id`, `actor_id`, `stopped`, `revision` |
 | `platform.ingest.completed.v1` | `platform.ingest.completed` | `/ingest` | the job id | A worker finished an ingest job. It holds ids, the content hash and counts, never file content. | `job_id`, `document_id`, `namespace`, `content_hash`, `status`, `total_chunks` |
 | `platform.gateway.purge.v1` | `platform.gateway.purge` | `/gateway/retention` | the job id | A worker purged expired decision records of one tenant. It holds counts and the chain checkpoint, no decision content. | `job_id`, `purged`, `retention_days`, `checkpoint_position`, `checkpoint_hash` |
 <!-- END GENERATED: event-types -->

@@ -31,6 +31,8 @@ All notable changes, newest first, in the [Keep a Changelog](https://keepachange
 - **Documentation** in one standard set: getting started, architecture, configuration, deployment, operations, API, contracts and security. Reference tables are generated from the code.
 
 ### Changed
+- **Sprint 016 work in progress.** Added standalone Gateway deployment, issuer-bound model and MCP proxies, agent registration and stop, reviewed MCP tool approvals, usage by cost centre, and Gateway Test with signed receipts. Legacy Agents SSE requires an explicit embedded deployment setting. Release acceptance remains open.
+- Updated SeaweedFS to 4.54 with an immutable image pin after its amd64 registry artifact passed the fixed-critical Grype check. Final Compose scan and live storage verification remain open.
 - **Sprint 015: Local POC lifecycle.** One command set runs an isolated proof-of-concept stack per client and keeps its evidence across teardown.
   - Bump the Grafana observability image to 13.3.1, pinned by digest and scanned for fixed critical vulnerabilities.
   - Known issue, deferred to Sprint 016: Ollama 0.40.7 and SeaweedFS 4.47 carry fixed critical CVEs; bump to 0.40.16 and 4.54 after a clean Grype scan.

@@ -45,7 +45,8 @@ class FinOpsMiddleware(BaseHTTPMiddleware):
 
             cost_usd = compute_cost(model, prompt_tokens, completion_tokens)
 
-        response.headers["X-Cost-USD"] = f"{cost_usd:.6f}"
+        if not getattr(request.state, "gateway_usage_managed", False):
+            response.headers.setdefault("X-Cost-USD", f"{cost_usd:.6f}")
 
         # Headers the gateway stages asked for (rate limit remaining).
         for name, value in getattr(request.state, "gateway_headers", {}).items():

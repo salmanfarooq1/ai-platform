@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 from redis.exceptions import RedisError
 
 from ports.cache import CacheUnavailable
-from ports.model_limits import BreakerState, ModelLimitStore
+from ports.model_limits import BreakerState, BreakerStatus, ModelLimitStore
 
 _CHECK_BREAKER = """
 local clock = redis.call('TIME')
@@ -17,6 +17,17 @@ if failures < tonumber(ARGV[1]) then return 1 end
 if opened_until > now then return 0 end
 if redis.call('SET', KEYS[3], '1', 'NX', 'PX', ARGV[2]) then return 2 end
 return 0
+"""
+
+_BREAKER_STATUS = """
+local clock = redis.call('TIME')
+local now = tonumber(clock[1]) * 1000 + math.floor(tonumber(clock[2]) / 1000)
+local failures = tonumber(redis.call('GET', KEYS[1]) or '0')
+local opened_until = tonumber(redis.call('GET', KEYS[2]) or '0')
+if failures < tonumber(ARGV[1]) then return 1 end
+if opened_until > now then return 0 end
+if redis.call('EXISTS', KEYS[3]) == 1 then return 3 end
+return 2
 """
 
 _RECORD_FAILURE = """
@@ -87,6 +98,11 @@ class RedisModelLimitStore(ModelLimitStore):
             str(self._failure_threshold), str(self._lease_ttl_ms),
         ))
         return {0: BreakerState.OPEN, 1: BreakerState.CLOSED, 2: BreakerState.TRIAL}[result]
+
+    async def breaker_status(self, fingerprint: str) -> BreakerStatus:
+        statuses: tuple[BreakerStatus, ...] = ("open", "closed", "trial_available", "trial_in_progress")
+        value = int(await self._eval(_BREAKER_STATUS, list(self._breaker_keys(fingerprint)), str(self._failure_threshold)))
+        return statuses[value]
 
     async def record_success(self, fingerprint: str) -> None:
         await self._eval(_RECORD_SUCCESS, list(self._breaker_keys(fingerprint)))

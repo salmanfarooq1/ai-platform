@@ -3,8 +3,11 @@
 Stages run in order and the first deny wins. Any exception in any stage, including a bug in a stage, is a
 deny with reason `internal_error` (fail closed). Every call writes one decision record, allow or deny.
 """
+import hashlib
+import json
 import logging
 from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import replace
 from time import perf_counter_ns
 from typing import TypeAlias
 
@@ -123,6 +126,23 @@ async def enforce(ctx: EnforcementContext, action: Action, stages: Sequence[tupl
             extensions["model"] = action.resolved_model.as_extension(action.model_phase)
         if ctx.guardrail_rule_ids:
             extensions["guardrails"] = {"input_rule_ids": ctx.guardrail_rule_ids}
+        if ctx.gateway_call is not None:
+            call = ctx.gateway_call
+            bound: dict[str, JsonValue] = {
+                "version": 1, "agent_id": str(call.agent_id), "run_id": str(call.run_id), "purpose": call.purpose,
+                "agent_revision": call.revision, "cost_centre": call.cost_centre, "trace_id": call.trace_id,
+            }
+            if call.tool_sha256 is not None:
+                bound["tool_sha256"] = call.tool_sha256
+                bound["tool_revision"] = call.tool_revision
+            canonical = json.dumps(
+                {**bound, "tenant_id": str(tenant_id), "principal_id": str(ctx.principal.id) if ctx.principal else None,
+                 "policy_version": decision.policy_version, "action": action.kind.value, "resource": action.resource,
+                 "route": action.resolved_model.route.fingerprint if action.resolved_model else None,
+                 "payload_hash": call.payload_hash},
+                sort_keys=True, separators=(",", ":"),
+            )
+            extensions["gateway"] = {**bound, "action_sha256": hashlib.sha256(canonical.encode()).hexdigest()}
         entry = DecisionEntry(
             tenant_id=tenant_id,
             principal_id=ctx.principal.id if ctx.principal else None,
@@ -137,20 +157,23 @@ async def enforce(ctx: EnforcementContext, action: Action, stages: Sequence[tupl
             input_sha256=action.input_hash,
             execution_id=ctx.execution_id,
             extensions=extensions,
+            usage_intent=bool(ctx.gateway_call and action.kind is ActionKind.MODEL_INVOKE
+                              and action.model_phase == "attempt" and decision.allowed),
         )
-        await ctx.runtime.decisions.write(entry, ctx.runtime.events)
+        decision_id = await ctx.runtime.decisions.write(entry, ctx.runtime.events)
+        decision = replace(decision, decision_id=decision_id)
     except Exception:
         logger.error(
             "decision not recorded: action=%s outcome=%s stage=%s reason=%s",
             action.kind.value, "allow" if decision.allowed else "deny", decision.stage, decision.reason, exc_info=True,
         )
-        if decision.allowed:
+        if decision.allowed or ctx.gateway_call is not None or action.gateway_refusal is not None:
             decision = Decision(
                 allowed=False, stage="record", reason="decision_unrecorded", policy_version=_version(ctx),
                 message="A required service is unavailable. Try again shortly.",
             )
     try:
-        if decision.allowed and action.kind is ActionKind.TOOL_CALL:
+        if decision.allowed and action.kind in (ActionKind.TOOL_CALL, ActionKind.GATEWAY_MCP_CALL):
             ctx.tool_calls += 1
         if not decision.allowed:
             ctx.denials.append(decision)

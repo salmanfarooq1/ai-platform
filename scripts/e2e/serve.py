@@ -67,6 +67,68 @@ def seed(owner_dsn: str) -> dict[str, str]:
     return {"principal_id": str(principal_id), "api_key": key.token, "writer_key": writer_key.token, "seed_token": seed_key.token, "seed_prefix": seed_key.prefix}
 
 
+class GatewayFixturePeer:
+    """Two known catalog revisions for the browser approval journey."""
+
+    def __init__(self) -> None:
+        self.refreshes = 0
+
+    async def list_tools(self, server_key: str) -> list[dict]:
+        assert server_key == "browser"
+        self.refreshes += 1
+        return [{
+            "name": "summary", "description": "Original summary" if self.refreshes == 1 else "Revised summary",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        }]
+
+    async def call_tool(self, server_key: str, name: str, arguments: dict, *, mirrors: dict) -> dict:
+        raise AssertionError("The registry browser fixture performs no downstream tool calls")
+
+
+def seed_gateway_proxy(owner_dsn: str, state_dir: Path, host: str, port: int):
+    """Use the public identity admin seam and registry route to prepare the sold Gateway profile."""
+    import httpx
+    from asgi_lifespan import LifespanManager
+
+    from core.identity.admin import admin_connection, create_key, create_principal, create_tenant
+
+    tenant_slug = "gateway-browser"
+    with admin_connection(owner_dsn) as conn:
+        tenant_id = create_tenant(conn, tenant_slug, "Gateway browser fixture", deploy_shape="multi_tenant")
+        admin_id = create_principal(conn, tenant_slug, "user", "Gateway operator")
+        service_id = create_principal(conn, tenant_slug, "service", "Gateway test agent")
+        other_id = create_principal(conn, tenant_slug, "service", "Client agent")
+        admin_key = create_key(conn, admin_id, ["admin"]).token
+        reader_key = create_key(conn, admin_id, ["audit:read"]).token
+    from api import main
+    from core.settings import GatewayTestTarget
+
+    overrides = {**fake_adapters(), "mcp_peer": GatewayFixturePeer()}
+
+    async def register() -> str:
+        app = main.create_app(adapter_overrides=overrides)
+        async with LifespanManager(app), httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url=f"http://{host}:{port}",
+        ) as client:
+            result = await client.post("/v1/agent/registry", headers={"Authorization": f"Bearer {admin_key}"}, json={
+                "agent_principal_id": str(service_id), "kind": "ours", "cost_centre": "browser",
+            })
+            result.raise_for_status()
+            return result.json()["id"]
+
+    agent_id = asyncio.run(register())
+    from uuid import UUID
+
+    main.settings.gateway_test_targets[UUID(str(tenant_id))] = GatewayTestTarget(agent_id=agent_id, model="gateway-chat")
+    state_dir.mkdir(parents=True, exist_ok=True)
+    state_file = state_dir / "state.json"
+    state_file.write_text(json.dumps({
+        "api_key": admin_key, "reader_key": reader_key, "client_principal": str(other_id), "test_agent": agent_id,
+    }))
+    state_file.chmod(0o600)
+    return main.create_app(adapter_overrides=overrides)
+
+
 def throwaway_signing_key() -> str:
     """A fresh Ed25519 private key as base64 text, for a mode that requires RECEIPT_SIGNING_KEY. Kept in memory only."""
     import base64
@@ -229,6 +291,7 @@ def main() -> int:
     parser.add_argument("--preview", action="store_true", help="run as MODE=public-preview with a preview principal")
     parser.add_argument("--enabled-modules", help="comma-separated enabled module names; defaults to the configured edition")
     parser.add_argument("--reference-company", action="store_true", help="seed the isolated M0 admission-deny journey")
+    parser.add_argument("--gateway-proxy", action="store_true", help="serve the isolated sold Gateway browser journey")
     args = parser.parse_args()
 
     harness.ensure_app_role()
@@ -267,6 +330,24 @@ def main() -> int:
         os.environ["DEPLOY_REGION"] = "eu"
     os.environ.pop("JWT_SECRET", None)
     os.environ.pop("JWT_JWKS_URL", None)
+    if args.gateway_proxy:
+        os.environ.update({
+            "ENABLED_MODULES": "gateway,evidence", "GATEWAY_DEPLOYMENT": "standalone",
+            "GATEWAY_RESOURCE_URL": f"http://{args.host}:{args.port}/v1/mcp", "GATEWAY_PURPOSE_CODES": '["gateway-test"]',
+            "JWT_SECRET": secrets.token_urlsafe(48), "JWT_ISSUER": "https://issuer.invalid", "JWT_AUDIENCE": "e2e-internal",
+            "GATEWAY_MODEL_ROUTES": json.dumps({"gateway-chat": {
+                "chat": [os.environ.get("LLM_MODEL", "ollama/qwen3:4b-instruct-2507-q4_K_M")],
+            }}),
+            "GATEWAY_MCP_SERVERS": json.dumps({"browser": {"url": "https://peer.invalid/mcp", "pinned_ip": "192.0.43.8",
+                                                         "secret_ref": "env:E2E_MCP_CREDENTIAL", "tools": ["summary"]}}),
+            "RECEIPT_SIGNING_KEY": throwaway_signing_key(),
+        })
+        import uvicorn
+
+        app = seed_gateway_proxy(owner_dsn, args.state_dir, args.host, args.port)
+        uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+        return 0
+
     seeded = seed(owner_dsn)
     record_eval_gate(owner_dsn)
     if args.preview:

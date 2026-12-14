@@ -328,3 +328,71 @@ async def test_dead_process_lease_expires_by_score():
     store.advance(0.21)
     next_lease = await prepare_attempt(store, tenant, model)
     assert next_lease.lease_id is not None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cancel", [False, True], ids=["pre-dispatch-denial", "request-cancellation"])
+async def test_abandoned_half_open_attempt_releases_its_trial_and_lease(cancel):
+    alias = "ollama/model"
+    model = _resolved(alias, ModelUse.COMPLETION)
+    fingerprint = model.route.fingerprint
+    ctx, _ = _context()
+    store = FakeModelLimitStore(failure_threshold=1, open_seconds=1, max_concurrent_per_tenant=1)
+    provider = RecordingProvider()
+    caller = _caller(FakeCatalog({alias: model}), provider, model_limits=store)
+    await store.record_failure(fingerprint)
+    store.advance(2)
+
+    async def abort(_decision, _model):
+        if cancel:
+            raise asyncio.CancelledError
+        from gateway import Decision
+
+        raise GatewayDenied(Decision(False, "boundary", "agent_stopped"))
+
+    async def invoke(_model):
+        pytest.fail("an abandoned attempt must never dispatch")
+
+    expected = asyncio.CancelledError if cancel else GatewayDenied
+    with pytest.raises(expected):
+        await caller.proxy_attempt(ctx, [alias], ModelUse.COMPLETION, invoke, abort,
+                                   estimated_tokens=10, input_text="fixture")
+    assert await store.breaker_status(fingerprint) == "trial_available"
+    assert await store.acquire_lease(ctx.principal.tenant_id) is not None
+
+
+@pytest.mark.asyncio
+async def test_proxy_fallback_requires_a_new_decision_and_never_repeats_physical_dispatch():
+    primary, alternate = "ollama/primary", "ollama/alternate"
+    first, second = _resolved(primary, ModelUse.COMPLETION), _resolved(alternate, ModelUse.COMPLETION)
+    ctx, sink = _context({"allowed_models": [primary]})
+    store = FakeModelLimitStore(failure_threshold=1)
+    await store.record_failure(first.route.fingerprint)
+    caller = _caller(FakeCatalog({primary: first, alternate: second}), RecordingProvider(), model_limits=store)
+    dispatched = []
+
+    async def permit(_decision, _model):
+        return None
+
+    async def invoke(model):
+        dispatched.append(model.identity.alias)
+        raise TimeoutError("The fixture lost the provider response")
+
+    with pytest.raises(GatewayDenied) as denied:
+        await caller.proxy_attempt(ctx, [primary, alternate], ModelUse.COMPLETION, invoke, permit,
+                                   estimated_tokens=10, input_text="fixture")
+    assert denied.value.decision.reason == "model_not_allowed"
+    assert [(row.resource, row.reason) for row in sink.entries] == [
+        (primary, "model_breaker_open"), (alternate, "model_not_allowed"),
+    ]
+    assert dispatched == []
+
+    ctx, sink = _context()
+    from api.services.model_calls import ModelCallFailed
+
+    with pytest.raises(ModelCallFailed) as failed:
+        await caller.proxy_attempt(ctx, [alternate, primary], ModelUse.COMPLETION, invoke, permit,
+                                   estimated_tokens=10, input_text="fixture")
+    assert failed.value.category == "timeout"
+    assert dispatched == [alternate]
+    assert [(row.resource, row.outcome) for row in sink.entries] == [(alternate, "allow")]

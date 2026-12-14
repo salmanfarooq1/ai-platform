@@ -24,6 +24,7 @@ class Embeddings:
     model: str
     dim: int
     route_fingerprint: str = ""
+    tokens_in: int | None = None
 
 
 class EmbeddingPort(Protocol):

@@ -1,0 +1,8 @@
+ 56d4d190ef07 Extracting [==================================================>]  113.2MB/113.2MB
+ 56d4d190ef07 Pull complete
+ 74156cf9f063 Extracting [==================================================>]  10.11kB/10.11kB
+ 74156cf9f063 Extracting [==================================================>]  10.11kB/10.11kB
+ 74156cf9f063 Pull complete
+ f7c7d4dd80ba Extracting [==================================================>]     128B/128B
+ f7c7d4dd80ba Extracting [==================================================>]     128B/128B
+failed to register layer: mkdir /home/dockerd/.local/share/docker/vfs/dir/a4f900aa5f4e3b2de2bd1f65e9217ecdc762b7299ffdc8be280483e7e4e58a49/usr/share/perl/5.40.1/User: no space left on device

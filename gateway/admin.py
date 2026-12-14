@@ -42,14 +42,27 @@ def set_policy(
         parsed = parse_policy(document)
     except PolicyError as exc:
         raise AdminError(str(exc)) from exc
-    unknown = sorted(set(parsed.tool_arguments) - KNOWN_TOOLS)
-    if unknown:
-        raise AdminError(f"tool_arguments names tools the platform does not have: {', '.join(unknown)} (known: {', '.join(sorted(KNOWN_TOOLS))})")
+    unknown = set(parsed.tool_arguments) - KNOWN_TOOLS
     with conn.cursor() as cur:
         tenant_id = _tenant(cur, tenant_slug)
         _as_tenant(cur, tenant_id)
-        # A stable tenant lock also serializes writers when no policy exists yet.
-        cur.execute("SELECT id FROM tenants WHERE id = %s FOR UPDATE", (str(tenant_id),))
+        if unknown:
+            qualified = [name for name in unknown if "." in name]
+            if qualified:
+                cur.execute(
+                    """
+                    SELECT s.server_key || '.' || t.name
+                    FROM gateway_mcp_servers s
+                    JOIN gateway_mcp_tools t ON t.tenant_id = s.tenant_id AND t.server_id = s.id
+                    WHERE s.tenant_id = %s AND s.server_key || '.' || t.name = ANY(%s)
+                    """, (str(tenant_id), qualified),
+                )
+                unknown.difference_update(row[0] for row in cur.fetchall())
+            if unknown:
+                names = ", ".join(sorted(unknown))
+                raise AdminError(f"tool_arguments names tools the platform does not have: {names}")
+        # Serialize policy writers without blocking foreign-key checks on the tenant row.
+        cur.execute("SELECT id FROM tenants WHERE id = %s FOR NO KEY UPDATE", (str(tenant_id),))
         cur.execute("SELECT version FROM policies WHERE tenant_id = %s AND active FOR UPDATE", (str(tenant_id),))
         active = cur.fetchone()
         active_version = int(active[0]) if active is not None else 0

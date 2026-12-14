@@ -11,7 +11,10 @@ from tests import harness
 LEGACY_SCHEMA = Path(__file__).parent / "fixtures" / "legacy_schema.sql"
 BASELINE_TABLES = {"documents", "document_registry", "usage_log", "feedback"}
 IDENTITY_TABLES = {"tenants", "principals", "api_keys", "knowledge_bases"}
-GATEWAY_TABLES = {"policies", "gateway_decisions"}
+GATEWAY_TABLES = {
+    "policies", "gateway_decisions", "gateway_agents", "gateway_model_usage",
+    "gateway_mcp_servers", "gateway_mcp_tools", "gateway_test_keys",
+}
 JOB_TABLES = {"jobs", "outbox", "processed_events"}
 TRUST_TABLES = {"chain_heads", "chain_checkpoints", "eval_runs"}  # Sprint 008
 SANDBOX_TABLES = {"sandbox_events", "run_tokens"}  # Sprint 009
