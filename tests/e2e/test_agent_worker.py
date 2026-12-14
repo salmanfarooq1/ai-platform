@@ -159,7 +159,7 @@ async def test_a_run_keeps_the_boundary_of_the_request_that_started_it(
     await app.state.embedded.stop()
     assert (await client.post("/v1/agent/query", json=AGENT)).status_code == 202
     # A policy published while the run waits does not apply to it (the boundary is fixed at request start).
-    publish(database_url, tenant_a, {"allowed_kbs": ["default"], "allowed_models": "*", "allowed_tools": "*"})
+    await publish(database_url, tenant_a, {"allowed_kbs": ["default"], "allowed_models": "*", "allowed_tools": "*"})
     worker = start_worker(app)
     try:
         async def done():
@@ -218,7 +218,7 @@ async def test_m1_a_policy_that_hides_a_knowledge_base_hides_its_runs_and_answer
     [row] = await pool.fetch("SELECT execution_id FROM jobs WHERE kind = 'agent_run'")
     run = f"/v1/agent/runs/{row['execution_id']}"
     assert (await client.get(run)).json()["result"]["answer"]
-    publish(database_url, tenant_a, {"allowed_kbs": ["default"], "allowed_models": "*", "allowed_tools": "*"})
+    await publish(database_url, tenant_a, {"allowed_kbs": ["default"], "allowed_models": "*", "allowed_tools": "*"})
     assert (await client.get(run)).status_code == 404  # the answer of a hidden knowledge base is not served
     assert (await client.get("/v1/agent/runs")).json()["items"] == []
     missing = await client.get(f"/v1/agent/runs/{uuid4()}")
@@ -253,7 +253,7 @@ async def test_m2_the_jobs_routes_hide_agent_runs_of_a_hidden_knowledge_base(
     [row] = await pool.fetch("SELECT id, namespace FROM jobs WHERE kind = 'agent_run'")
     assert row["namespace"] == "legal"
     assert (await client.get(f"/v1/jobs/{row['id']}")).status_code == 200
-    publish(database_url, tenant_a, {"allowed_kbs": ["default"], "allowed_models": "*", "allowed_tools": "*"})
+    await publish(database_url, tenant_a, {"allowed_kbs": ["default"], "allowed_models": "*", "allowed_tools": "*"})
     assert (await client.get(f"/v1/jobs/{row['id']}")).status_code == 404
     assert (await client.get("/v1/jobs", params={"kind": "agent_run"})).json()["items"] == []
     assert "legal" not in (await client.get("/v1/jobs")).text  # the hidden knowledge base's name is not served

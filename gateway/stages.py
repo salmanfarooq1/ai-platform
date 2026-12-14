@@ -34,7 +34,9 @@ async def boundary_check(ctx: EnforcementContext, action: Action) -> Decision | 
         return _deny(ctx, "policy", boundary.unavailable_reason)
     if action.kind.value not in boundary.actions:
         return _deny(ctx, "boundary", "action_not_allowed")
-    if action.kind is ActionKind.TOOL_CALL and ctx.tool_calls >= boundary.max_tool_calls:
+    if action.gateway_refusal is not None:
+        return _deny(ctx, "boundary", action.gateway_refusal)
+    if action.kind in (ActionKind.TOOL_CALL, ActionKind.GATEWAY_MCP_CALL) and ctx.tool_calls >= boundary.max_tool_calls:
         return _deny(ctx, "boundary", "tool_call_limit")
     return None
 
@@ -100,7 +102,6 @@ async def rate_limit(ctx: EnforcementContext, action: Action) -> Decision | None
             return _deny(ctx, "rate", "model_concurrency_limit")
         if action.model_limit_outcome is ModelLimitOutcome.DEPENDENCY_UNAVAILABLE:
             return _deny(ctx, "rate", "dependency_unavailable", "A required service is unavailable. Try again shortly.")
-        return None
     if not action.rate:
         return None
     principal = ctx.principal

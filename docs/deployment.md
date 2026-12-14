@@ -155,3 +155,19 @@ No hosted deployment steps are currently supported. The earlier hosted setup rem
 ### Image patch layer
 
 The UI image upgrades Alpine OS packages above its pinned nginx base while upstream rebuilds lag security fixes. Once a rebuilt upstream digest contains the fixes, update the pin, remove the patch layer, and verify the final image. `scripts/supply_chain/image_scan.sh` remains strict and scans final artifacts; it does not grant an exception for this layer. The Kafka and socat patch Dockerfiles are not yet wired into Compose because the scanner's per-service image naming conflicts with the shared local image contract (see `planning/QUESTIONS.md`).
+
+## Standalone Gateway
+
+Run the application image as a non-root workload with `GATEWAY_DEPLOYMENT=standalone` and `ENABLED_MODULES=gateway,evidence`. Run `alembic upgrade head` in a separate release job with the schema-owner credential before starting traffic. Start the workload with:
+
+```sh
+uvicorn api.main:app --host 0.0.0.0 --port 8000 --timeout-graceful-shutdown 45 --forwarded-allow-ips "$TRUSTED_PROXY_IPS"
+```
+
+Set the workload termination grace period to at least 55 seconds. Remove the replica from rotation before sending SIGTERM. The edge terminates TLS and preserves the canonical Host for MCP. Set `GATEWAY_RESOURCE_URL` to its public HTTPS `/v1/mcp` URL. Use distinct internal audience and external resource strings with the same approved issuer. Mount peer secrets as private files and provision each peer credential for its HTTPS resource.
+
+For Kubernetes, label the Gateway pods `app.kubernetes.io/name=governed-agent-gateway`. Label Postgres, Valkey and the optional Ollama workload with `postgres`, `valkey` and `ollama` values for the same label in the Gateway namespace. This policy uses the `kube-dns` label in `kube-system`. Check that the cluster's CNI implements NetworkPolicy for pod and external IP traffic. Ensure that no other matching egress policy permits additional destinations.
+
+Generate a policy with `python scripts/release/gateway_network_policy.py --namespace gateway`. Repeat `--https-address` for each reviewed HTTPS endpoint IP, including peer pins, JWKS and hosted model provider destinations. Supply `--local-models` if the namespace includes Ollama. Apply the output before creating Gateway pods. Verify directly from the Gateway workload that its allowed destination is reachable and an independent healthy controlled destination is denied. Test IPv6 separately when enabled. Revalidate on destination, CNI or DNS changes. For embedded deployments with optional outbound integrations, explicitly review additional destination rules for those enabled modules. The development Compose graph does not provide this production egress policy.
+
+To recover a failed upgrade, stop traffic, retain the failed database for diagnosis and restore the pre-release backup into a separate database. Run the previous image against the restored schema and verify retained tenant data and receipts before switching traffic.

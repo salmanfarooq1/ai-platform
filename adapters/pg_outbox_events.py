@@ -20,21 +20,11 @@ from uuid import UUID
 from asyncpg import Connection
 
 from adapters.inprocess_events import InProcessEventBus
+from core.database.outbox import write_outbox as write_outbox
 from core.database.tenant import DbPool, tenant_connection
 from ports.events import CloudEvent, EventBus, Handler
 
 logger = logging.getLogger("adapters.outbox")
-
-_INSERT = """
-INSERT INTO outbox (tenant_id, event_id, event) VALUES ($1, $2, $3::jsonb)
-ON CONFLICT (tenant_id, event_id) DO NOTHING
-"""
-
-
-async def write_outbox(conn: Connection, event: CloudEvent) -> None:
-    """Put the event in the outbox on `conn` (a connection inside a tenant transaction). Publishing the same
-    event id twice stores it once."""
-    await conn.execute(_INSERT, UUID(event.tenantid), event.id, json.dumps(event.to_dict()))
 
 
 class OutboxEventBus:

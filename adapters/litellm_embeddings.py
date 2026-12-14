@@ -109,7 +109,8 @@ class LitellmEmbeddings:
                 expected_dim=self._dim, returned_dim=returned,
             )
         return Embeddings(vectors=vectors, model=resolved.identity.alias, dim=self._dim,
-                          route_fingerprint=resolved.route.fingerprint)
+                          route_fingerprint=resolved.route.fingerprint,
+                          tokens_in=getattr(getattr(response, "usage", None), "prompt_tokens", None))
 
     async def embed(self, texts: list[str]) -> Embeddings:
         if not texts:

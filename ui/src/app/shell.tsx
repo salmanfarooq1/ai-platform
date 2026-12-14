@@ -16,7 +16,8 @@ import { useModuleAvailability } from './modules'
 const MODE_LABEL: Record<string, string> = { 'public-preview': 'Public preview', local: 'Local', prod: 'Production' }
 
 function SideNav({ onNavigate, enabled }: { onNavigate?: () => void; enabled?: ReadonlySet<string> }) {
-  const nav = visibleNav(enabled)
+  const { can } = useSession()
+  const nav = visibleNav(enabled, can('admin'), can('audit:read'))
   return (
     <nav aria-label="Main" className="flex flex-col gap-5">
       {nav.map((g) => (

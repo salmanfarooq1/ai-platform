@@ -7,13 +7,16 @@ every few seconds (the compose health check reads its age) and logs one line per
 import argparse
 import asyncio
 import logging
+import math
 import signal
 import sys
+from functools import partial
 
 import config
 from adapters.registry import build_adapters
 from api.observability import setup_logging
 from config import MODEL_PRICING
+from core.database.gateway_usage import daily_gateway_totals
 from core.database.pool import create_pool
 from core.identity.deploy_shape import assert_deploy_shape
 from core.models_files import validate_model_files
@@ -35,7 +38,11 @@ async def main(concurrency: int | None, relay_enabled: bool) -> int:
     pool = await create_pool()
     await assert_deploy_shape(pool, settings.deploy_shape)
     adapters = build_adapters(settings, pool=pool)
-    gateway_runtime = GatewayRuntime(pool=pool, cache=adapters.cache, decisions=adapters.decisions, enabled_modules=settings.enabled_module_names, events=adapters.events)
+    gateway_runtime = GatewayRuntime(
+        pool=pool, cache=adapters.cache, decisions=adapters.decisions,
+        enabled_modules=settings.enabled_module_names, events=adapters.events,
+        gateway_usage=partial(daily_gateway_totals, pool),
+    )
     await adapters.cache.ensure_semantic_index()
     handlers = build_handlers(adapters, pool, gateway_runtime, settings=settings)
     worker = make_worker(settings, pool, handlers, adapters.events, health_file=settings.worker_health_file)
@@ -49,6 +56,7 @@ async def main(concurrency: int | None, relay_enabled: bool) -> int:
     if settings.retention_schedule_interval_seconds > 0:
         scheduler_task = asyncio.create_task(run_scheduler(
             pool, settings.decision_retention_days, settings.retention_schedule_interval_seconds, stop_scheduler,
+            usage_pending_seconds=math.ceil(settings.model_call_timeout_seconds + 60),
         ))
     metrics_server = await start_metrics_server(pool, settings.worker_metrics_port) if settings.worker_metrics_port else None
     relay_task = None

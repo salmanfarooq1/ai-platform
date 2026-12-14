@@ -34,7 +34,7 @@ def test_publish_locks_tenant_and_active_head_before_allocating_version(active, 
     conn, cur = connection(active)
     assert admin.set_policy(conn, "tenant", {}, "operator", expected_version=expected) == 5
     statements = [call.args[0] for call in cur.execute.call_args_list]
-    tenant_lock = next(i for i, sql in enumerate(statements) if "FROM tenants" in sql and "FOR UPDATE" in sql)
+    tenant_lock = next(i for i, sql in enumerate(statements) if "FROM tenants" in sql and "FOR NO KEY UPDATE" in sql)
     head_lock = next(i for i, sql in enumerate(statements) if "FROM policies" in sql and "FOR UPDATE" in sql)
     allocation = next(i for i, sql in enumerate(statements) if "MAX(version)" in sql)
     assert tenant_lock < head_lock < allocation

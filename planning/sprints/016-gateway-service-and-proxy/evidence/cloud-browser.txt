@@ -1,0 +1,39 @@
+
+> ai-platform-ui@2.0.0 test:e2e
+> playwright test --project=gateway-proxy
+
+[WebServer] INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+[WebServer] INFO  [alembic.runtime.migration] Will assume transactional DDL.
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Baseline: the schema that core/database/schema.sql used to define.
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0001 -> 0002, Identity and tenancy: tenants, principals, API keys, knowledge bases, tenant_id and row-level security.
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0002 -> 0003, Principal lookup for JWT authentication: one more narrow SECURITY DEFINER function.
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0003 -> 0004, Least privilege for the app role: it only reads the identity tables.
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, Gateway: versioned tenant policies and the decision record.
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0005 -> 0006, Preview principal lookup: one more narrow SECURITY DEFINER function (Sprint 005, web edge).
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0006 -> 0007, Embedding provenance and run provenance (Sprint 006).
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0007 -> 0008, Durable jobs, the transactional outbox and consumer dedupe (Sprint 007).
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0008 -> 0009, Trust baseline: the decision hash chain, retention, eval runs and the metrics reads (Sprint 008).
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0009 -> 0010, Sandboxed agent runs: the sandbox event log and the run tokens (Sprint 009).
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0010 -> 0011, Decision record versions, deployment shape probe and module-filtered job claims (Sprint 012).
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0011 -> 0012, How often a job was put off, not failed (Sprint 015).
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0012 -> 0013, Relabel hosted embedding provenance to the runtime label (hosted-deploy fix).
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0013 -> 0014, Register the tenant principals allowed to use the Gateway protocol front.
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0014 -> 0015, Persist Gateway model usage alongside the decision that permits each attempt.
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0015 -> 0016, Tenant-managed MCP servers and approved tool definition pins.
+[WebServer] INFO  [alembic.runtime.migration] Running upgrade 0016 -> 0017, Short-lived, one-purpose Gateway Test credentials.
+[WebServer] (node:17121) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:17134) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:17152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:17152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [gateway-proxy] › e2e/gateway-proxy.spec.ts:6:1 › operator registers stops and inspects a governed test request (4.1s)
+  ✓  2 [gateway-proxy] › e2e/gateway-proxy.spec.ts:92:1 › audit scope cannot open operator controls (1.2s)
+  ✓  3 [gateway-proxy] › e2e/mcp-registry.spec.ts:3:1 › operator reviews and reapproves an updated tool definition (2.1s)
+
+  3 passed (19.5s)

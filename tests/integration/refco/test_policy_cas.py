@@ -99,3 +99,12 @@ def test_two_concurrent_policy_writers(database_url, policy_tenant, initial, cas
     assert [row[0] for row in after] == list(range(1, len(after) + 1))
     assert sum(row[-1] for row in after) == 1
     assert [row[:-1] for row in before] == [row[:-1] for row in after[:len(before)]]
+
+
+def test_policy_writer_can_publish_while_usage_checks_tenant_foreign_key(database_url, policy_tenant):
+    slug, tenant_id = policy_tenant
+    with admin_connection(database_url) as usage, usage.cursor() as cursor:
+        cursor.execute("SELECT id FROM tenants WHERE id = %s FOR KEY SHARE", (tenant_id,))
+        with admin_connection(database_url) as publisher, publisher.cursor() as writer:
+            writer.execute("SET LOCAL lock_timeout = '500ms'")
+            assert admin.set_policy(publisher, slug, {}, "concurrent-usage") == 1

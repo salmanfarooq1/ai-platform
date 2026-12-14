@@ -56,7 +56,7 @@ class LitellmLLM:
 
     async def complete_resolved(
         self, resolved: ResolvedModel, messages: Sequence[Mapping[str, Any]], *, max_tokens: int,
-        response_format: Any = None,
+        response_format: Any = None, temperature: float | None = None,
     ) -> Completion:
         from core.secrets import resolve_secret
 
@@ -68,6 +68,8 @@ class LitellmLLM:
             kwargs["api_base"] = route.endpoint
         if route.credential is not None:
             kwargs["api_key"] = resolve_secret(route.credential).reveal()
+        if temperature is not None:
+            kwargs["temperature"] = temperature
         if response_format is not None:
             kwargs["response_format"] = response_format
         try:
@@ -86,7 +88,9 @@ class LitellmLLM:
         cost = (tokens_in / 1_000_000) * rates["input"] + (tokens_out / 1_000_000) * rates["output"]
         return Completion(text=choice.message.content or "", model=resolved.identity.alias,
                           tokens_in=tokens_in, tokens_out=tokens_out, cost_usd=cost,
-                          finish_reason=choice.finish_reason)
+                          finish_reason=choice.finish_reason,
+                          usage_known=type(getattr(usage, "prompt_tokens", None)) is int
+                          and type(getattr(usage, "completion_tokens", None)) is int)
 
 
 def _retry_after(error: Exception) -> str | None:

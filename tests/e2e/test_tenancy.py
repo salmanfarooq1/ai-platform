@@ -8,8 +8,7 @@ import jwt
 import pytest
 
 import config
-from api.mcp.context import current_principal
-from api.mcp.server import mcp
+from api.mcp.context import current_mcp_context, current_principal
 from core.identity.admin import admin_connection, create_kb, create_key, create_principal, revoke_key
 from core.identity.jwt import JwtVerifier
 from core.identity.models import Principal
@@ -490,12 +489,16 @@ async def test_the_agent_list_namespaces_tool_shows_only_the_tenants_kbs(app, te
 async def test_mcp_tools_use_the_session_tenant(app, client, tenant_a, tenant_b, fake_embeddings):
     await ingest(client)
 
+    legacy = app.state.legacy_mcp
+
     async def call(tenant, tool, args):
+        context_token = current_mcp_context.set(legacy.context)
         token = current_principal.set(principal_of(tenant))
         try:
-            return json.loads(mcp_text(await mcp.call_tool(tool, args)))
+            return json.loads(mcp_text(await legacy.server.call_tool(tool, args)))
         finally:
             current_principal.reset(token)
+            current_mcp_context.reset(context_token)
 
     search = {"query": "breach notification supervisory authority 72 hours", "namespace": "legal"}
     assert (await call(tenant_a, "search_documents", search))["count"] >= 1

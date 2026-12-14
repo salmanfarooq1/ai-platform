@@ -9,6 +9,7 @@ separated) or `scopes` (list), `principal_kind` (optional, default `user`).
 import asyncio
 import logging
 import uuid
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 import jwt
@@ -30,6 +31,15 @@ class SigningKeySource(Protocol):
     def get_signing_key_from_jwt(self, token: str) -> Any: ...
 
 
+@dataclass(frozen=True)
+class IssuerIdentity:
+    principal: Principal
+    issuer: str
+    audience: str
+    expires_at: int
+    delegated: bool
+
+
 class JwtVerifier:
     def __init__(
         self,
@@ -46,13 +56,14 @@ class JwtVerifier:
         self._key_source = key_source
 
     @classmethod
-    def from_settings(cls, settings: Settings) -> "JwtVerifier | None":
+    def from_settings(cls, settings: Settings, *, audience: str | None = None) -> "JwtVerifier | None":
         if not settings.jwt_enabled:
             return None
         assert settings.jwt_issuer and settings.jwt_audience  # guaranteed by Settings validation
+        audience = audience or settings.jwt_audience
         if settings.jwt_jwks_url:
-            return cls(settings.jwt_issuer, settings.jwt_audience, key_source=jwt.PyJWKClient(settings.jwt_jwks_url))
-        return cls(settings.jwt_issuer, settings.jwt_audience, secret=settings.jwt_secret)
+            return cls(settings.jwt_issuer, audience, key_source=jwt.PyJWKClient(settings.jwt_jwks_url))
+        return cls(settings.jwt_issuer, audience, secret=settings.jwt_secret)
 
     def _verify(self, token: str) -> dict[str, Any]:
         try:
@@ -104,3 +115,12 @@ class JwtVerifier:
         # The JWKS fetch is blocking network I/O, so verification runs in a worker thread.
         claims = await asyncio.to_thread(self._verify, token)
         return self.principal_from_claims(claims)
+
+    async def verify_external(self, token: str) -> IssuerIdentity:
+        claims = await asyncio.to_thread(self._verify, token)
+        if claims.get("aud") != self._audience or type(claims.get("exp")) is not int:
+            raise JwtError("gateway token must have one resource audience and an integer expiry")
+        return IssuerIdentity(
+            principal=self.principal_from_claims(claims), issuer=self._issuer,
+            audience=self._audience, expires_at=claims["exp"], delegated="act" in claims,
+        )

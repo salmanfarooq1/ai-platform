@@ -113,8 +113,8 @@ def truncate_tables(dsn: str) -> None:
     conn = psycopg2.connect(dsn)
     conn.autocommit = True
     with conn.cursor() as cur:
-        cur.execute("TRUNCATE documents, document_registry, usage_log, feedback, api_keys, principals, "
-            "knowledge_bases, policies, gateway_decisions, jobs, outbox, processed_events, chain_heads, chain_checkpoints, "
+        cur.execute("TRUNCATE documents, document_registry, usage_log, feedback, api_keys, gateway_agents, principals, "
+            "knowledge_bases, policies, gateway_test_keys, gateway_mcp_tools, gateway_mcp_servers, gateway_model_usage, gateway_decisions, jobs, outbox, processed_events, chain_heads, chain_checkpoints, "
             "eval_runs, sandbox_events, run_tokens, tenants RESTART IDENTITY")
     conn.close()
 

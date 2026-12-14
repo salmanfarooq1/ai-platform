@@ -1,6 +1,7 @@
 import { get, request, type ApiResult } from './client'
 import type {
-  AgentAccepted, AgentRequest, AgentResponse, AgentRun, AgentRunDetail, AgentRunPage, DecisionDetail, DecisionFilters, DecisionPage, DocumentRow, HealthResponse, JobAccepted, JobPage,
+  GatewayCatalog, GatewayClientSetup, GatewayPeer, GatewayPeerList, GatewayRouteStatus, GatewayShowback, GatewayTestKey, StopUpdate,
+  AgentPage, RegisteredAgent, Registration, AgentAccepted, AgentRequest, AgentResponse, AgentRun, AgentRunDetail, AgentRunPage, DecisionDetail, DecisionFilters, DecisionPage, DocumentRow, HealthResponse, JobAccepted, JobPage,
   ModuleList, PlatformConfig, PolicyList, ReasonCode, Receipt, ReceiptKey, TrustSummary, VerifyResult, RequestDetail, RequestFilters, RequestPage, Overview, PolicyVersion, PrincipalSummary, SearchRequest, SearchResponse, SessionInfo, UsageSummary,
 } from './types'
 
@@ -20,6 +21,31 @@ export const api = {
   decision: (id: string) => get<DecisionDetail>(`/v1/decisions/${encodeURIComponent(id)}`),
   policies: () => get<PolicyList>('/v1/policies'),
   policy: (version: number) => get<PolicyVersion>(`/v1/policies/${version}`),
+  gatewayAgents: (after?: string) => get<AgentPage>('/v1/agent/registry', { after }),
+  registerGatewayAgent: async (json: Registration) =>
+    (await request<RegisteredAgent>('/v1/agent/registry', { method: 'POST', json })).data,
+  stopGatewayAgent: async (id: string, json: StopUpdate) =>
+    (await request<RegisteredAgent>(`/v1/agent/registry/${encodeURIComponent(id)}/stop`, { method: 'PUT', json })).data,
+  gatewayClients: () => get<GatewayClientSetup>('/v1/gateway/clients'),
+  gatewayModels: () => get<GatewayRouteStatus[]>('/v1/gateway/models'),
+  gatewayShowback: (days: number, after?: string) => get<GatewayShowback>('/v1/gateway/showback', { days, after }),
+  gatewayPeers: () => get<GatewayPeerList>('/v1/gateway/mcp/servers'),
+  registerGatewayPeer: async (key: string) =>
+    (await request<GatewayPeer>('/v1/gateway/mcp/servers', { method: 'POST', json: { server_key: key } })).data,
+  gatewayCatalog: (id: string) => get<GatewayCatalog>(`/v1/gateway/mcp/servers/${encodeURIComponent(id)}`),
+  refreshGatewayPeer: async (id: string, expected_revision: number) =>
+    (await request<GatewayPeer>(`/v1/gateway/mcp/servers/${encodeURIComponent(id)}/refresh`,
+      { method: 'POST', json: { expected_revision } })).data,
+  approveGatewayTool: async (id: string, name: string, digest: string, expected_revision: number) =>
+    (await request<GatewayPeer>(`/v1/gateway/mcp/servers/${encodeURIComponent(id)}/tools/${encodeURIComponent(name)}/approval`,
+      { method: 'PUT', json: { digest, expected_revision } })).data,
+  issueGatewayTestKey: async (agent_id: string, signal: AbortSignal) =>
+    (await request<GatewayTestKey>('/v1/gateway/test/keys', { method: 'POST', json: { agent_id }, signal })).data,
+  revokeGatewayTestKey: async (id: string) => {
+    await request<void>(`/v1/gateway/test/keys/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  runGatewayTest: (bearer: string, signal: AbortSignal) =>
+    request<unknown>('/v1/gateway/test', { method: 'POST', json: {}, bearer, signal }),
   principals: () => get<PrincipalSummary[]>('/v1/principals'),
   overview: (days = 7) => get<Overview>('/v1/overview', { days }),
   requests: (filters: RequestFilters, cursor?: string, limit = 50) =>

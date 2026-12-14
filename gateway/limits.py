@@ -12,7 +12,8 @@ into the `rate` and `budget` flags of the entry action.
 import logging
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from decimal import Decimal
 from uuid import UUID
 
 import config
@@ -67,9 +68,8 @@ async def check_rate(runtime: GatewayRuntime, principal_id: UUID) -> LimitResult
 MICRO_USD = 1_000_000  # the cost counter holds whole micro-dollars, so Redis INCRBY can add them
 
 
-def _cost_key(tenant_id: UUID) -> str:
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    return f"cost:{tenant_id}:{today}"
+def _cost_key(tenant_id: UUID, day: date | None = None) -> str:
+    return f"cost:{tenant_id}:{day or datetime.now(timezone.utc).date()}"
 
 
 def effective_cost_cap(policy_cap: float | None) -> float:
@@ -82,18 +82,22 @@ async def check_cost(runtime: GatewayRuntime, tenant_id: UUID, policy_cap: float
     """Has the tenant spent its daily cost cap? The counter resets at UTC midnight (new key). Raises
     `DependencyUnavailable` when Redis cannot be read: the stage then denies (fail closed)."""
     cap = effective_cost_cap(policy_cap)
+    today = datetime.now(timezone.utc).date()
     try:
-        current = await runtime.cache.get(_cost_key(tenant_id))
-        spent = int(current) if current else 0
+        current = await runtime.cache.get(_cost_key(tenant_id, today))
+        spent = Decimal(int(current) if current else 0) / MICRO_USD
+        if runtime.gateway_usage is not None:
+            _, gateway_spend = await runtime.gateway_usage(tenant_id, today)
+            spent += gateway_spend
     except Exception as exc:
-        logger.error("[cost] Redis unavailable for cost check: %s", exc)
+        logger.error("[cost] usage ledgers unavailable", extra={"error_type": type(exc).__name__})
         raise DependencyUnavailable("cost store unavailable") from exc
-    if spent >= round(cap * MICRO_USD):
-        logger.warning("[cost] tenant=%s reached its daily cost cap (%.6f of %.2f USD)", tenant_id, spent / MICRO_USD, cap)
+    if spent >= Decimal(str(cap)):
+        logger.warning("[cost] tenant=%s reached its daily cost cap (%.6f of %.2f USD)", tenant_id, spent, cap)
         return LimitResult(
             exceeded=True,
             message=(
-                f"Your tenant spent ${spent / MICRO_USD:.2f} of its ${cap:.2f} daily cost cap. "
+                f"Your tenant spent ${spent:.2f} of its ${cap:.2f} daily cost cap. "
                 "The cap resets at the next UTC midnight."
             ),
             headers={"X-Cost-Cap-Usd": f"{cap:.2f}"},
@@ -113,20 +117,13 @@ async def record_cost(runtime: GatewayRuntime, tenant_id: UUID, cost_usd: float)
         logger.warning("[cost] Failed to record cost: %s", exc)
 
 
-def _budget_key(tenant_id: UUID) -> str:
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    return f"budget:{tenant_id}:{today}"
+def _budget_key(tenant_id: UUID, day: date | None = None) -> str:
+    return f"budget:{tenant_id}:{day or datetime.now(timezone.utc).date()}"
 
 
 async def check_budget(runtime: GatewayRuntime, tenant_id: UUID) -> LimitResult:
     """Has the tenant used up today's token budget? The counter resets at UTC midnight (new key)."""
-    try:
-        current = await runtime.cache.get(_budget_key(tenant_id))
-        current_tokens = int(current) if current else 0
-    except Exception as exc:
-        logger.error("[budget] Redis unavailable for budget check: %s", exc)
-        raise DependencyUnavailable("budget store unavailable") from exc
-
+    current_tokens = await read_budget_used(runtime, tenant_id)
     budget = config.DEFAULT_DAILY_TOKEN_BUDGET
     if current_tokens >= budget:
         logger.warning("[budget] tenant=%s exceeded daily token budget (%s/%s)", tenant_id, current_tokens, budget)
@@ -145,10 +142,13 @@ async def record_usage(runtime: GatewayRuntime, tenant_id: UUID, tokens: int) ->
     """Book `tokens` against the tenant's day. Returns the budget headers, or {} if it could not be booked."""
     if tokens <= 0:
         return {}
-    key = _budget_key(tenant_id)
+    today = datetime.now(timezone.utc).date()
     try:
         # 25 hours (not 24) so the key survives timezone edge cases.
-        new_total = await runtime.cache.incr(key, tokens, ttl=90000)
+        new_total = await runtime.cache.incr(_budget_key(tenant_id, today), tokens, ttl=90000)
+        if runtime.gateway_usage is not None:
+            gateway_tokens, _ = await runtime.gateway_usage(tenant_id, today)
+            new_total += gateway_tokens
     except Exception as exc:
         logger.warning("[budget] Failed to record token usage: %s", exc)
         return {}
@@ -157,10 +157,15 @@ async def record_usage(runtime: GatewayRuntime, tenant_id: UUID, tokens: int) ->
 
 
 async def read_budget_used(runtime: GatewayRuntime, tenant_id: UUID) -> int:
-    """Tokens the tenant has used today (UTC). Raises `DependencyUnavailable` when Redis cannot be read."""
+    """Combine existing activity and the durable proxy ledger for this tenant's UTC day."""
+    today = datetime.now(timezone.utc).date()
     try:
-        current = await runtime.cache.get(_budget_key(tenant_id))
-        return int(current) if current else 0
+        cached = await runtime.cache.get(_budget_key(tenant_id, today))
+        current = int(cached) if cached else 0
+        if runtime.gateway_usage is not None:
+            gateway_tokens, _ = await runtime.gateway_usage(tenant_id, today)
+            current += gateway_tokens
+        return current
     except Exception as exc:
-        logger.error("[budget] Redis unavailable for budget read: %s", exc)
+        logger.error("[budget] usage ledgers unavailable", extra={"error_type": type(exc).__name__})
         raise DependencyUnavailable("budget store unavailable") from exc

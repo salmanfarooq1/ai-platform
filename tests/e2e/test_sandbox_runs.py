@@ -235,7 +235,7 @@ async def test_a5_an_unauthorised_tool_argument_from_the_sandbox_is_a_deny_row_a
     app, client, pool, database_url, tenant_a, sandbox_llm, fake_embeddings,
 ):
     await ingest(client)
-    publish(database_url, tenant_a, {**ALLOW_ALL, "tool_arguments": {"retrieve_chunks": {
+    await publish(database_url, tenant_a, {**ALLOW_ALL, "tool_arguments": {"retrieve_chunks": {
         "type": "object", "properties": {"top_k": {"type": "integer", "maximum": 3}}, "required": ["query"]}}})
     resp = await run_agent(client)
     assert resp.status_code == 200
@@ -252,7 +252,7 @@ async def test_a5_an_unauthorised_tool_argument_from_the_sandbox_is_a_deny_row_a
 
 async def test_a5_the_same_run_succeeds_when_the_policy_allows_the_arguments(app, client, pool, database_url, tenant_a, sandbox_llm, fake_embeddings):
     await ingest(client)
-    publish(database_url, tenant_a, {**ALLOW_ALL, "tool_arguments": {"retrieve_chunks": {
+    await publish(database_url, tenant_a, {**ALLOW_ALL, "tool_arguments": {"retrieve_chunks": {
         "type": "object", "properties": {"top_k": {"type": "integer", "maximum": 5}, "namespace": {"enum": ["legal"]}}}}})
     body = (await run_agent(client)).json()
     assert body["flagged"] is False and body["tool_calls_made"] == 1
@@ -264,7 +264,7 @@ async def test_a5_the_in_process_agent_tools_check_arguments_too(app, client, po
     from gateway import build_context
     from gateway.policy import parse_policy  # noqa: F401
 
-    publish(database_url, tenant_a, {**ALLOW_ALL, "tool_arguments": {"retrieve_chunks": {"type": "object", "properties": {"top_k": {"maximum": 3}}}}})
+    await publish(database_url, tenant_a, {**ALLOW_ALL, "tool_arguments": {"retrieve_chunks": {"type": "object", "properties": {"top_k": {"maximum": 3}}}}})
     ctx = await build_context(app.state.gateway_runtime, principal_of(tenant_a, ("agent",)), "r", "t" * 32)
     ctx.execution_id = uuid4()
     tool = make_retrieve_tool(app.state.adapters)
@@ -427,7 +427,7 @@ async def test_the_boundary_in_the_token_is_the_one_the_run_gets_a_narrower_poli
     payload = ctx.boundary.to_payload()
     payload["tools"] = ["list_namespaces"]  # the run was accepted with one tool
     run, token = await token_for(app, tenant_a, boundary=payload)
-    publish(database_url, tenant_a, ALLOW_ALL)  # a policy published afterwards allows everything: it does not widen the run
+    await publish(database_url, tenant_a, ALLOW_ALL)  # a policy published afterwards allows everything: it does not widen the run
     client = as_run(make_client, token)
     denied = await client.post(f"/v1/sandbox/runs/{run}/tools/retrieve_chunks", json={"arguments": {"query": "x", "namespace": "legal"}})
     assert denied.status_code == 403 and "tool_not_allowed" in denied.json()["error"]["message"]

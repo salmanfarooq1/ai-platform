@@ -1,0 +1,17 @@
+# Sprint 016: Acceptance
+
+Every item advances the first MG journey: external model and tool traffic passes through one governed proxy with operator controls and verifiable evidence. A0 removes the carried release blocker for that journey. Evidence paths below are relative to this folder. Run `bash planning/sprints/016-gateway-service-and-proxy/accept.sh` from the repository. All checks are open until captured from the same accepted source snapshot.
+
+| Check | Observable outcome | Evidence |
+|---|---|---|
+| **A0** | Final effective Ollama and SeaweedFS artifacts, including profile variants, are digest-pinned and verified. The full unchanged image gate passes and inventories every scanned artifact. | `evidence/accept-pins.log`, `evidence/accept-image-scan.log`, `evidence/image-identities.tsv`, live artifact logs |
+| **A1** | Lint, types, migration checks, generated docs, eval, licence, test tiers, unchanged skip guard, edition matrix and UI checks pass. Forward migration and recovery proof is attached under A7. State test delta against the new baseline. | `evidence/checks.txt`, per-check logs and XML |
+| **A2** | Both modes use one recorded decision authority. Gateway/Assurance profiles govern external calls with Agents off. Disallowed routes, credential classes, foreign registry bindings, stale revisions and stopped agents cannot invoke. | `evidence/accept-feature.log`, `evidence/accept-editions.log`, `evidence/accept-live.log` |
+| **A3** | A supported client completes text chat, buffered SSE and embeddings. Negative paths return before first output or inference when denied. Fallbacks each have their own recorded attempt. | `evidence/accept-feature.log`, `evidence/accept-live.log` |
+| **A4** | A supported MCP client discovers and invokes an approved tool via stateless HTTP. Invalid audience, malformed mirrors, stale pin, unavailable secret and egress denial fail before downstream tool invocation. Reapproval restores the authorized call. | `evidence/accept-feature.log`, `evidence/accept-live.log`, `evidence/accept-egress.log` |
+| **A5** | The operator registers and stops an agent, approves and reapproves a tool, copies client setup, and verifies an allowed and denied Gateway Test receipt. Model health and cost centre states are truthful. Unauthorized direct routes and actions stay closed. | `evidence/accept-browser.log`, browser traces on failure, `evidence/accept-feature.log` |
+| **A6** | Signed context and stages verify offline. Usage settles once per billable attempt, and incomplete costs remain visible. No secrets or payloads appear in evidence/logs. | `evidence/accept-feature.log`, `evidence/accept-live.log` |
+| **A7** | The governed decision path and both proxy routes meet the ratified floor. Record latency, throughput, errors, resource peaks and chain contention by profile and tenant shape. Verify controlled drain, upgrade from the prior schema and tested recovery. | `evidence/accept-chain.log`, `evidence/accept-load.log`, `evidence/accept-release.log` |
+| **A-sec** | Each threat-model row is exercised with hermetic fixtures or the isolated deployment. All negative checks pass with zero skips. | `evidence/accept-feature.log`, `evidence/accept-feature-no-skips.log`, live, egress and browser logs |
+
+A missing, failed or skipped required check keeps the corresponding item open. Local acceptance and post-commit remote CI are separate. The close report links evidence, records measured limits and proposes reviewed commit blocks for the owner.

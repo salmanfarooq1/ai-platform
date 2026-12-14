@@ -16,10 +16,18 @@ runs:
         pipx install poetry==2.3.3
         pipx inject poetry poetry-plugin-export==1.10.1
         poetry config virtualenvs.in-project true
+    - name: Hash dependency groups for the cache key
+      id: groups
+      shell: bash
+      env:
+        INSTALL_GROUPS: ${{ inputs.groups }}
+      run: |
+        checksum=$(printf '%s' "$INSTALL_GROUPS" | sha256sum)
+        echo "hash=${checksum%% *}" >> "$GITHUB_OUTPUT"
     - uses: actions/cache@v4
       with:
         path: .venv
-        key: venv-${{ runner.os }}-python3.11-${{ inputs.groups }}-${{ hashFiles('poetry.lock') }}
+        key: venv-${{ runner.os }}-python3.11-${{ steps.groups.outputs.hash }}-${{ hashFiles('poetry.lock') }}
     - shell: bash
       working-directory: ${{ github.workspace }}
       env:

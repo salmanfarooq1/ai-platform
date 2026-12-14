@@ -20,7 +20,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const [active, setActive] = useState(0)
   const listId = useId()
   const listRef = useRef<HTMLUListElement>(null)
-  const { enabledModules } = useModuleAvailability()
+  const { enabledModules, session } = useModuleAvailability()
+  const admin = session?.scopes.includes('admin') ?? false
+  const audit = session?.scopes.includes('audit:read') ?? false
 
   const recent = useQuery({
     queryKey: ['requests', 'palette'],
@@ -29,7 +31,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     staleTime: 10_000,
     retry: false,
   })
-  const items = useMemo(() => buildPaletteItems(query, recent.data?.items, enabledModules), [query, recent.data, enabledModules])
+  const items = useMemo(() => buildPaletteItems(query, recent.data?.items, enabledModules, admin, audit), [query, recent.data, enabledModules, admin, audit])
 
   useEffect(() => { setActive(0) }, [query])
   useEffect(() => { if (!open) setQuery('') }, [open])

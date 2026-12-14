@@ -8,13 +8,13 @@ from gateway.boundary import build_boundary
 
 pytestmark = pytest.mark.unit
 
-PRE_012 = {
+OTHER_ACTIONS = {
     "kb:read": {"kb.read", "tool.call", "analytics.read"},
     "kb:write": {"kb.write", "model.invoke"},
-    "query": {"kb.read", "model.invoke", "tool.call", "feedback.write"},
+    "query": {"kb.read", "model.invoke", "tool.call", "feedback.write", "gateway.mcp.list", "gateway.mcp.call", "gateway.test.run"},
     "agent": {"agent.run", "tool.call", "model.invoke", "kb.read"},
     "audit:read": {"audit.read"},
-    "admin": {"kb.read", "kb.write", "model.invoke", "tool.call", "agent.run", "feedback.write", "analytics.read", "audit.read"},
+    "admin": {"kb.read", "kb.write", "model.invoke", "tool.call", "agent.run", "feedback.write", "analytics.read", "audit.read", "gateway.agent.manage", "gateway.mcp.manage", "gateway.mcp.list", "gateway.mcp.call", "gateway.test.manage", "gateway.test.run"},
 }
 
 
@@ -22,4 +22,4 @@ PRE_012 = {
 def test_metadata_scope_grants_no_other_action(scope):
     principal = Principal(id=UUID("00000000-0000-0000-0000-000000000001"), tenant_id=UUID("00000000-0000-0000-0000-000000000002"),
                           kind="user", scopes=frozenset({scope}))
-    assert build_boundary(principal, None).actions == PRE_012[scope] | {"system.read"}
+    assert build_boundary(principal, None).actions == OTHER_ACTIONS[scope] | {"system.read"}

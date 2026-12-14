@@ -170,7 +170,7 @@ async def test_the_list_filters_by_kind_and_status_and_pages_with_a_cursor(app, 
 async def test_a_policy_that_hides_a_knowledge_base_hides_its_jobs(client, database_url, tenant_a, fake_llm, fake_embeddings):
     legal = (await client.post("/v1/ingest", params={"namespace": "legal"}, files=FILES())).json()["job_id"]
     default = (await client.post("/v1/ingest", params={"namespace": "default"}, files=FILES(GDPR_V2, "x.md"))).json()["job_id"]
-    publish(database_url, tenant_a, {"allowed_kbs": ["default"], "allowed_models": "*", "allowed_tools": "*"})
+    await publish(database_url, tenant_a, {"allowed_kbs": ["default"], "allowed_models": "*", "allowed_tools": "*"})
     assert [j["id"] for j in (await client.get("/v1/jobs")).json()["items"]] == [default]
     assert (await client.get(f"/v1/jobs/{legal}")).status_code == 404
     assert (await client.get(f"/v1/jobs/{default}")).status_code == 200

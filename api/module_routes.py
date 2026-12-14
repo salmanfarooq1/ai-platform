@@ -65,7 +65,7 @@ def _disabled_endpoint(spec: DisabledRoute):
     return disabled
 
 
-def mount_optional_routes(app: FastAPI, enabled_modules: frozenset[str]) -> None:
+def mount_optional_routes(app: FastAPI, enabled_modules: frozenset[str], *, legacy_sse: bool = True) -> None:
     """Call after foundation routers are included; final route objects retain attribution."""
     app.state.enabled_modules = enabled_modules
     app.state.mcp_mounted = False
@@ -80,10 +80,11 @@ def mount_optional_routes(app: FastAPI, enabled_modules: frozenset[str]) -> None
                 setattr(route, "required_module", "agents")
             app.include_router(router, prefix=API_PREFIX)
         # This raw transport has no FastAPI router and is loaded only in M3.
-        for target in MODULE_BY_NAME["agents"].transports:
+        for target in MODULE_BY_NAME["agents"].transports if legacy_sse else ():
             transport = import_module(target)
-            app.mount(f"{API_PREFIX}/mcp/messages", transport.handle_messages)
-            app.router.routes.append(Route(f"{API_PREFIX}/mcp/sse", endpoint=transport.handle_sse, methods=["GET"]))
+            app.state.legacy_mcp, sse, messages = transport.create_legacy_mcp()
+            app.mount(f"{API_PREFIX}/mcp/messages", messages)
+            app.router.routes.append(Route(f"{API_PREFIX}/mcp/sse", endpoint=sse, methods=["GET"]))
             app.state.mcp_mounted = True
     else:
         for index, spec in enumerate(DISABLED_AGENT_ROUTES):

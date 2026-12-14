@@ -1,0 +1,35 @@
+version 30GB 4.54 5ef99c1d8 linux amd64
+
+For enterprise users, please visit https://seaweedfs.com for the SeaweedFS Enterprise Edition,
+which has advanced features, including data recovery, self-healing storage, customizable erasure coding, EC vacuum and repair, etc.
+curl: (7) Failed to connect to 127.0.0.1 port 18333 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 18333 after 1 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 18333 after 0 ms: Could not connect to server
+{
+  "version":  2,
+  "locations":  [
+    {
+      "locationPrefix":  "/buckets/",
+      "collection":  "",
+      "replication":  "",
+      "ttl":  "",
+      "diskType":  "",
+      "volumeGrowthCount":  1,
+      "readOnly":  false,
+      "dataCenter":  "",
+      "rack":  "",
+      "dataNode":  "",
+      "maxFileNameLength":  0,
+      "disableChunkDeletion":  false,
+      "wormGracePeriodSeconds":  "0",
+      "wormRetentionTimeSeconds":  "0"
+    }
+  ]
+}
+create bucket under /buckets
+created bucket gap-local
+bucket owner: platform-local
+..........                                                               [100%]
+10 passed, 20 deselected in 1.94s
+Presigned SigV4 PUT and GET passed; SHA-256 6b74231eda8c98cbfc8bd5140816e6b8db6a18b24fa535448f297132d3a54e41
+Presigned changed-key and expired GET requests both denied with HTTP 403

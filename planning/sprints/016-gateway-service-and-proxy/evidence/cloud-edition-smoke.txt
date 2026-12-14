@@ -1,0 +1,15 @@
+Smoke edition: Gateway (gateway)
+.                                                                        [100%]
+1 passed in 6.88s
+Smoke edition: Assurance (evidence,gateway)
+.                                                                        [100%]
+1 passed in 5.52s
+Smoke edition: Agents (agents,gateway)
+.                                                                        [100%]
+1 passed in 30.83s
+Smoke edition: Data (data,gateway,lineage)
+.                                                                        [100%]
+1 passed in 6.65s
+Smoke edition: Full (agents,data,evidence,gateway,lineage)
+.                                                                        [100%]
+1 passed in 32.80s

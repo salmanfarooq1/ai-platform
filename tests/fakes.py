@@ -41,6 +41,7 @@ from ports import (
     SemanticHit,
 )
 from ports.errors import UnknownModel
+from ports.model_limits import BreakerStatus
 from ports.models import CatalogHealth, ModelIdentity, ModelRoute, ModelUse, ResolvedModel
 
 FAKE_VERIFIER_ALIAS = "ollama/qwen2.5"
@@ -134,7 +135,7 @@ class RecordingProvider:
         self.fail_next.setdefault(alias, []).extend([error] * count)
 
     async def complete_resolved(self, resolved: ResolvedModel, messages, *, max_tokens: int,
-                                response_format=None):
+                                response_format=None, temperature=None):
         self.requests.append({"alias": resolved.identity.alias, "route": resolved.route,
                               "messages": messages, "kind": "completion"})
         failures = self.fail_next.get(resolved.identity.alias, [])
@@ -232,6 +233,8 @@ class FakeLLM:
         response_format: Any = None,
     ) -> Completion:
         kwargs: dict[str, Any] = {"max_tokens": max_tokens}
+        if temperature is not None:
+            kwargs["temperature"] = temperature
         if response_format is not None:
             kwargs["response_format"] = response_format
         response = await self._target.acompletion(model=model, messages=[dict(m) for m in messages], **kwargs)
@@ -244,8 +247,10 @@ class FakeLLM:
             finish_reason=choice.finish_reason,
         )
 
-    async def complete_resolved(self, resolved: ResolvedModel, messages, *, max_tokens: int, response_format=None):
+    async def complete_resolved(self, resolved: ResolvedModel, messages, *, max_tokens: int, response_format=None, temperature=None):
         kwargs: dict[str, Any] = {"max_tokens": max_tokens}
+        if temperature is not None:
+            kwargs["temperature"] = temperature
         if response_format is not None:
             kwargs["response_format"] = response_format
         response = await self._target.acompletion(
@@ -640,6 +645,17 @@ class FakeModelLimitStore:
         state["trial_until"] = self._now + self.lease_ttl_seconds
         return BreakerState.TRIAL
 
+    async def breaker_status(self, fingerprint: str) -> BreakerStatus:
+        self._check()
+        state = self._breakers.get(fingerprint)
+        if state is None or float(state["expires_at"]) <= self._now or int(state["failures"]) < self.failure_threshold:
+            return "closed"
+        if float(state.get("open_until", 0.0)) > self._now:
+            return "open"
+        if float(state.get("trial_until", 0.0)) > self._now:
+            return "trial_in_progress"
+        return "trial_available"
+
     async def record_success(self, fingerprint: str) -> None:
         self._check()
         self._breakers.pop(fingerprint, None)
@@ -732,6 +748,10 @@ class FakeCache:
         if self.fail_with is not None:
             self._check()
         return await self.model_limit_store.check_breaker(fingerprint)
+
+    async def breaker_status(self, fingerprint: str) -> BreakerStatus:
+        self._check()
+        return await self.model_limit_store.breaker_status(fingerprint)
 
     async def record_success(self, fingerprint: str) -> None:
         if self.fail_with is not None:

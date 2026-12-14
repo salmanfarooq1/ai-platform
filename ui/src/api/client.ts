@@ -4,13 +4,15 @@ export class ApiError extends Error {
   readonly status: number
   readonly code: string
   readonly requestId: string | null
+  readonly decisionId: string | null
 
-  constructor(status: number, code: string, message: string, requestId: string | null) {
+  constructor(status: number, code: string, message: string, requestId: string | null, decisionId: string | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.requestId = requestId
+    this.decisionId = decisionId
   }
 }
 
@@ -35,6 +37,7 @@ export interface RequestOptions {
   json?: unknown
   form?: FormData
   signal?: AbortSignal
+  bearer?: string
 }
 
 export interface ApiResult<T> {
@@ -69,7 +72,7 @@ async function toApiError(res: Response): Promise<ApiError> {
   } catch {
     // Not JSON (for example a proxy error page). Keep the HTTP defaults.
   }
-  return new ApiError(res.status, code, message, requestId)
+  return new ApiError(res.status, code, message, requestId, res.headers.get('X-Decision-ID'))
 }
 
 export async function request<T>(path: string, opts: RequestOptions = {}): Promise<ApiResult<T>> {
@@ -82,11 +85,12 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   } else if (opts.form) {
     body = opts.form // the browser sets the multipart boundary
   }
-  if (!SAFE_METHODS.has(method) && csrfToken) headers['X-CSRF-Token'] = csrfToken
+  if (opts.bearer) headers.Authorization = `Bearer ${opts.bearer}`
+  if (!opts.bearer && !SAFE_METHODS.has(method) && csrfToken) headers['X-CSRF-Token'] = csrfToken
 
   let res: Response
   try {
-    res = await fetch(withQuery(path, opts.query), { method, headers, body, credentials: 'include', signal: opts.signal })
+    res = await fetch(withQuery(path, opts.query), { method, headers, body, credentials: opts.bearer ? 'omit' : 'include', cache: opts.bearer ? 'no-store' : undefined, signal: opts.signal })
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e
     throw new ApiError(0, 'network_error', 'The API could not be reached.', null)

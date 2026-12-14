@@ -44,6 +44,7 @@ class DecisionEntry:
     input_sha256: str | None
     execution_id: UUID | None
     extensions: Mapping[str, JsonValue]
+    usage_intent: bool = False
 
     def __post_init__(self) -> None:
         frozen = freeze_json(self.extensions)

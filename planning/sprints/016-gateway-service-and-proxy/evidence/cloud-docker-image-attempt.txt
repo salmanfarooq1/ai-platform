@@ -1,0 +1,123 @@
+driver=vfs
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         7.9G  7.2G  242M  97% /
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 4.76kB 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/python:3.11.18-slim-bookworm@sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b39
+#2 DONE 8.9s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 296B done
+#3 DONE 0.1s
+
+#4 [builder 1/6] FROM docker.io/library/python:3.11.18-slim-bookworm@sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b39
+#4 resolve docker.io/library/python:3.11.18-slim-bookworm@sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b39 0.0s done
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 0B / 28.25MB 0.1s
+#4 sha256:f299daadc43c5ed23895e21e1c157957073ba706385b1bd6495df95cc9d4d823 0B / 3.34MB 0.1s
+#4 sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b39 6.55kB / 6.55kB done
+#4 sha256:e8c69d86735f6df3efa06b324694fe51f0422785f83a3bd463052636c2421944 1.75kB / 1.75kB done
+#4 sha256:cf2dad23925ed51a00735f57606b2998aedf4705a1634cb9ae1053b5c145d5ba 5.50kB / 5.50kB done
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 0B / 16.03MB 0.2s
+#4 ...
+
+#5 [internal] load build context
+#5 transferring context: 101.88MB 4.0s done
+#5 DONE 4.0s
+
+#4 [builder 1/6] FROM docker.io/library/python:3.11.18-slim-bookworm@sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b39
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 1.05MB / 16.03MB 5.1s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 2.10MB / 28.25MB 5.3s
+#4 sha256:f299daadc43c5ed23895e21e1c157957073ba706385b1bd6495df95cc9d4d823 0B / 3.34MB 5.3s
+#4 sha256:f299daadc43c5ed23895e21e1c157957073ba706385b1bd6495df95cc9d4d823 1.05MB / 3.34MB 5.4s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 2.10MB / 16.03MB 6.0s
+#4 sha256:f299daadc43c5ed23895e21e1c157957073ba706385b1bd6495df95cc9d4d823 2.10MB / 3.34MB 6.3s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 4.19MB / 28.25MB 6.6s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 3.15MB / 16.03MB 7.0s
+#4 sha256:f299daadc43c5ed23895e21e1c157957073ba706385b1bd6495df95cc9d4d823 3.15MB / 3.34MB 7.3s
+#4 sha256:f299daadc43c5ed23895e21e1c157957073ba706385b1bd6495df95cc9d4d823 3.34MB / 3.34MB 7.6s done
+#4 sha256:4855ce9685bd81f7592de6c10e3a6b2362e86c0fd9ffe03001e028699b15cc2e 0B / 249B 7.8s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 6.29MB / 28.25MB 8.0s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 4.19MB / 16.03MB 8.0s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 5.24MB / 16.03MB 9.0s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 8.39MB / 28.25MB 9.4s
+#4 sha256:4855ce9685bd81f7592de6c10e3a6b2362e86c0fd9ffe03001e028699b15cc2e 249B / 249B 9.7s done
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 6.29MB / 16.03MB 10.2s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 10.49MB / 28.25MB 10.8s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 7.34MB / 16.03MB 11.1s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 12.58MB / 28.25MB 12.1s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 8.39MB / 16.03MB 12.3s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 9.44MB / 16.03MB 13.2s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 14.68MB / 28.25MB 13.3s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 10.49MB / 16.03MB 14.5s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 16.78MB / 28.25MB 14.8s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 11.53MB / 16.03MB 15.5s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 18.87MB / 28.25MB 16.0s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 12.58MB / 16.03MB 16.5s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 20.97MB / 28.25MB 17.2s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 13.63MB / 16.03MB 17.6s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 23.07MB / 28.25MB 18.7s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 14.68MB / 16.03MB 18.7s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 25.17MB / 28.25MB 19.9s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 15.73MB / 16.03MB 19.9s
+#4 sha256:35c9163bf2bae2f9c986f7e1e1ea9ccd9c36cc0e216d96c0c14553fb8d61d9d2 16.03MB / 16.03MB 20.2s done
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 27.26MB / 28.25MB 21.1s
+#4 sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 28.25MB / 28.25MB 21.7s done
+#4 extracting sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3
+#4 extracting sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3 4.8s done
+#4 extracting sha256:f299daadc43c5ed23895e21e1c157957073ba706385b1bd6495df95cc9d4d823
+#4 ERROR: failed to register layer: open /home/dockerd/.local/share/docker/vfs/dir/31385a4714e23108d653e6b189694734aa6483669f1b415864ad0dd371bbcd24/usr/bin/which.debianutils: no space left on device
+------
+ > [builder 1/6] FROM docker.io/library/python:3.11.18-slim-bookworm@sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b39:
+------
+Dockerfile:4
+--------------------
+   2 |     # Stage 1: Builder — install Poetry, resolve deps, build the virtualenv
+   3 |     # ============================================================================
+   4 | >>> FROM python:3.11.18-slim-bookworm@sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b39 AS builder
+   5 |
+   6 |     # Poetry needs these env vars to behave correctly in CI/Docker:
+--------------------
+Dockerfile:43
+--------------------
+  41 |     # Stage 2: Runtime — lean image with only the virtualenv and app code
+  42 |     # ============================================================================
+  43 | >>> FROM python:3.11.18-slim-bookworm@sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b39 AS runtime
+  44 |
+  45 |     ENV PYTHONDONTWRITEBYTECODE=1 \
+--------------------
+ERROR: failed to build: failed to solve: failed to register layer: open /home/dockerd/.local/share/docker/vfs/dir/31385a4714e23108d653e6b189694734aa6483669f1b415864ad0dd371bbcd24/usr/bin/which.debianutils: no space left on device
+Application build failed; continuing independent image checks.
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.ui
+#1 transferring dockerfile: 671B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/nginx:1.30.2-alpine@sha256:5f979dcfed4ce6461873f087e8c980d6e29b084b9e8776d9704a7e989b5f4898
+#2 DONE 5.9s
+
+#3 [internal] load metadata for docker.io/library/node:22.20.0-alpine@sha256:dbcedd8aeab47fbc0f4dd4bffa55b7c3c729a707875968d467aaaea42d6225af
+#3 DONE 6.9s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 100B 0.0s done
+#4 DONE 0.1s
+
+#5 [stage-1 1/4] FROM docker.io/library/nginx:1.30.2-alpine@sha256:5f979dcfed4ce6461873f087e8c980d6e29b084b9e8776d9704a7e989b5f4898
+#5 resolve docker.io/library/nginx:1.30.2-alpine@sha256:5f979dcfed4ce6461873f087e8c980d6e29b084b9e8776d9704a7e989b5f4898
+unchanged image gate exit=124
+#5 resolve docker.io/library/nginx:1.30.2-alpine@sha256:5f979dcfed4ce6461873f087e8c980d6e29b084b9e8776d9704a7e989b5f4898 0.2s done
+#5 CANCELED
+
+#6 [internal] load build context
+#6 transferring context: 44.51kB 0.1s done
+#6 CANCELED
+
+#7 [builder 1/6] FROM docker.io/library/node:22.20.0-alpine@sha256:dbcedd8aeab47fbc0f4dd4bffa55b7c3c729a707875968d467aaaea42d6225af
+#7 resolve docker.io/library/node:22.20.0-alpine@sha256:dbcedd8aeab47fbc0f4dd4bffa55b7c3c729a707875968d467aaaea42d6225af 0.2s done
+#7 CANCELED
+ERROR: failed to build: failed to solve: Canceled: context canceled

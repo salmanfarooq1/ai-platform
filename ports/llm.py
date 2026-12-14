@@ -41,6 +41,7 @@ class Completion:
     tokens_out: int
     cost_usd: float
     finish_reason: str = "stop"
+    usage_known: bool = True
 
 
 class LLMPort(Protocol):
@@ -66,6 +67,7 @@ class LLMPort(Protocol):
         *,
         max_tokens: int,
         response_format: Any = None,
+        temperature: float | None = None,
     ) -> Completion:
         """Run one request using exactly the route carried by the catalog resolution."""
         ...

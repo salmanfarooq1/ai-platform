@@ -45,6 +45,24 @@ EXTENSION_SCHEMAS: Mapping[str, Mapping[str, Any]] = MappingProxyType({
             "additionalProperties": False,
         },
     },
+    "gateway": {
+        "type": "object",
+        "properties": {
+            "version": {"const": 1},
+            "agent_id": {"type": "string", "pattern": "^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$"},
+            "run_id": {"type": "string", "pattern": "^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$"},
+            "purpose": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$"},
+            "agent_revision": {"type": "integer", "minimum": 1},
+            "cost_centre": {"type": ["string", "null"], "pattern": "^[a-z][a-z0-9_-]{0,63}$"},
+            "trace_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+            "tool_revision": {"type": "integer", "minimum": 1, "maximum": 2**63 - 1},
+            "tool_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "action_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        },
+        "required": ["version", "agent_id", "run_id", "purpose", "agent_revision", "cost_centre", "trace_id", "action_sha256"],
+        "dependentRequired": {"tool_revision": ["tool_sha256"], "tool_sha256": ["tool_revision"]},
+        "additionalProperties": False,
+    },
     "guardrails": {
         "type": "object",
         "properties": {

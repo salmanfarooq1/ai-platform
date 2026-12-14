@@ -1,0 +1,27 @@
+import { expect, test } from '@playwright/test'
+import { readState, setTheme, signIn } from './fixtures'
+
+test('operator reviews and reapproves an updated tool definition', async ({ page }) => {
+  await setTheme(page, 'dark')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await signIn(page, readState('gateway-proxy/state.json').api_key)
+  await page.goto('/app/mcp-registry')
+  await page.getByLabel('Configured peer').selectOption('browser')
+  await page.getByRole('button', { name: 'Register peer' }).click()
+  await page.getByRole('button', { name: 'Refresh definitions' }).click()
+  await expect(page.getByText('Awaiting approval', { exact: true })).toBeVisible()
+  await page.getByText('Current candidate', { exact: true }).click()
+  await expect(page.getByText(/Original summary/)).toBeVisible()
+  await page.getByRole('button', { name: 'Review and approve' }).focus()
+  await page.keyboard.press('Enter')
+  await page.getByRole('dialog').getByRole('button', { name: 'Approve definition' }).click()
+  await expect(page.getByText('Approved', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Refresh definitions' }).click()
+  await expect(page.getByText('Definition changed', { exact: true })).toBeVisible()
+  await page.getByText('Previously approved', { exact: true }).click()
+  await expect(page.getByText(/Original summary/)).toBeVisible()
+  await expect(page.getByText(/Revised summary/)).toBeVisible()
+  await page.getByRole('button', { name: 'Review and reapprove' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Approve definition' }).click()
+  await expect(page.getByText('Approved', { exact: true })).toBeVisible()
+})

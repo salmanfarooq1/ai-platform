@@ -93,4 +93,4 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
 # --host 0.0.0.0: listen on all interfaces (required inside a container)
 # --timeout-keep-alive 65: slightly above the typical 60s load balancer timeout
 #   to prevent the LB from sending requests to a closing connection
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn api.main:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 65"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn api.main:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 65 --timeout-graceful-shutdown 45"]

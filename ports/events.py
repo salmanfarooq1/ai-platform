@@ -8,6 +8,11 @@ from uuid import uuid4
 SPEC_VERSION = "1.0"
 WILDCARD = "*"
 
+GATEWAY_USAGE_RECONCILED = "platform.gateway.usage.reconciled.v1"
+GATEWAY_TEST_KEY_UPDATED = "platform.gateway.test.key.updated.v1"
+GATEWAY_MCP_UPDATED = "platform.gateway.mcp.updated.v1"
+GATEWAY_AGENT_REGISTERED = "platform.gateway.agent.registered.v1"
+GATEWAY_AGENT_UPDATED = "platform.gateway.agent.updated.v1"
 DECISION_RECORDED = "platform.gateway.decision.v1"
 INGEST_COMPLETED = "platform.ingest.completed.v1"
 DECISIONS_PURGED = "platform.gateway.purge.v1"
@@ -25,10 +30,26 @@ class EventInfo:
 
 
 EVENT_CATALOGUE: tuple[EventInfo, ...] = (
+    EventInfo(GATEWAY_USAGE_RECONCILED, "/gateway/usage", "the tenant id", "A worker closed stale usage intents as unknown.",
+              ("unknown_count",)),
+    EventInfo(GATEWAY_TEST_KEY_UPDATED, "/gateway/test", "the test key id", "A tenant operator issued or revoked a test key.",
+              ("key_id", "actor_id", "agent_id", "operation")),
+    EventInfo(GATEWAY_MCP_UPDATED, "/gateway/mcp", "the MCP server id", "A tenant operator changed the MCP registry.",
+              ("server_id", "actor_id", "revision", "operation")),
     EventInfo(
         DECISION_RECORDED, "/gateway", "the decision id",
         "The gateway recorded a decision, allow or deny. It is written in the decision's transaction. It holds the verdict and ids, never the input text or its hash.",
         ("decision_id", "outcome", "stage", "reason", "action", "resource", "request_id", "execution_id"),
+    ),
+    EventInfo(
+        GATEWAY_AGENT_REGISTERED, "/gateway/agents", "the agent id",
+        "A tenant administrator registered a gateway agent.",
+        ("agent_id", "actor_id", "stopped", "revision"),
+    ),
+    EventInfo(
+        GATEWAY_AGENT_UPDATED, "/gateway/agents", "the agent id",
+        "A tenant administrator changed the agent stop state.",
+        ("agent_id", "actor_id", "stopped", "revision"),
     ),
     EventInfo(
         INGEST_COMPLETED, "/ingest", "the job id",

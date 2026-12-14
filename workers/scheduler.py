@@ -10,6 +10,7 @@ import logging
 from datetime import datetime, timezone
 
 from core.database import jobs
+from core.database.gateway_usage import reconcile_gateway_usage
 from core.database.tenant import DbPool, tenant_connection
 
 logger = logging.getLogger("workers.scheduler")
@@ -32,12 +33,18 @@ async def schedule_purges(pool: DbPool, default_days: int, *, max_attempts: int 
     return created
 
 
-async def run_scheduler(pool: DbPool, default_days: int, interval: float, stop: asyncio.Event) -> None:
+async def run_scheduler(
+    pool: DbPool, default_days: int, interval: float, stop: asyncio.Event, *, usage_pending_seconds: int,
+) -> None:
     """Loop until `stop` is set. A failed pass is logged and tried again at the next interval."""
     while not stop.is_set():
         try:
             await schedule_purges(pool, default_days)
         except Exception:
             logger.error("retention scheduling failed", exc_info=True)
+        try:
+            await reconcile_gateway_usage(pool, usage_pending_seconds)
+        except Exception:
+            logger.error("Gateway usage reconciliation failed", exc_info=True)
         with contextlib.suppress(asyncio.TimeoutError):
             await asyncio.wait_for(stop.wait(), interval)

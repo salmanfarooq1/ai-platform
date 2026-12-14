@@ -23,3 +23,7 @@ Preparation only. Finalize the full contract against accepted 012–015 code; no
 The [2026-07-28 transport specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports) makes request-body metadata authoritative and describes HTTP headers as mirrors whose mismatches are rejected. The [Python SDK deployment guide](https://py.sdk.modelcontextprotocol.io/run/deploy/) distinguishes the modern sessionless path from the legacy `stateless_http` setting and documents host/origin protection. Recheck behavior in the exact locked SDK before implementation.
 
 The [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) separates resource server, client and authorization-server responsibilities, and requires protected-resource metadata for supported HTTP authorization. Resource-server work does not imply that this platform implements the issuer or client registration service.
+
+## Planning handoff
+
+The findings above are preserved as the preparation record. The later source reconciliation, draft decisions and remaining pre-start items are in [pre-start-review.md](pre-start-review.md). Use [blueprint.md](blueprint.md) and [test-spec.md](test-spec.md) as the current draft contracts.

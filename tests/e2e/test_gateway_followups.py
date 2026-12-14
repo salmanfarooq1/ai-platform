@@ -75,7 +75,7 @@ def break_policy(dsn, tenant):
 
 async def test_m1_mcp_tool_with_an_empty_tool_allowlist_is_a_tool_error_with_no_embedding_and_a_deny_row(
         app, client, pool, tenant_a, database_url, fake_llm, fake_embeddings):
-    publish(database_url, tenant_a, {**ALL, "allowed_tools": []})
+    await publish(database_url, tenant_a, {**ALL, "allowed_tools": []})
 
     reply = await _mcp_call(app, client, tenant_a.headers("full"), "search_documents", {"query": "retention", "namespace": "legal"})
     assert reply["result"]["isError"] is True
@@ -97,7 +97,7 @@ async def test_m1_mcp_tool_with_an_empty_tool_allowlist_is_a_tool_error_with_no_
 
 async def test_m1_multi_namespace_search_with_explicit_namespaces_still_checks_its_own_tool_name(
         app, client, pool, tenant_a, database_url, fake_llm, fake_embeddings):
-    publish(database_url, tenant_a, {**ALL, "allowed_tools": ["search_documents"]})
+    await publish(database_url, tenant_a, {**ALL, "allowed_tools": ["search_documents"]})
     reply = await _mcp_call(app, client, tenant_a.headers("full"), "multi_namespace_search",
                             {"query": "retention", "namespaces": ["legal"]})
     assert reply["result"]["isError"] is True
@@ -109,7 +109,7 @@ async def test_m1_multi_namespace_search_with_explicit_namespaces_still_checks_i
 
 async def test_m1_mcp_search_gates_model_invoke_by_model_and_by_token_cap(app, client, pool, tenant_a, database_url, fake_llm, fake_embeddings):
     embedding_model = (await _embedding_model())
-    publish(database_url, tenant_a, {**ALL, "allowed_models": [GEN_MODEL]})  # the embedding model is not listed
+    await publish(database_url, tenant_a, {**ALL, "allowed_models": [GEN_MODEL]})  # the embedding model is not listed
     reply = await _mcp_call(app, client, tenant_a.headers("full"), "search_documents", {"query": "retention", "namespace": "legal"})
     assert reply["result"]["isError"] is True and "model_not_allowed" in reply["result"]["content"][0]["text"]
     assert fake_embeddings.calls == []
@@ -119,7 +119,7 @@ async def test_m1_mcp_search_gates_model_invoke_by_model_and_by_token_cap(app, c
     assert [(r["action"], r["resource"]) for r in await rows(pool, tenant_a, "AND outcome = 'allow' AND resource IS NOT NULL")] == [
         ("tool.call", "search_documents"), ("kb.read", "legal")]
 
-    publish(database_url, tenant_a, {**ALL, "max_tokens_per_request": 3})
+    await publish(database_url, tenant_a, {**ALL, "max_tokens_per_request": 3})
     reply = await _mcp_call(app, client, tenant_a.headers("full"), "search_documents", {"query": "x" * 200, "namespace": "legal"})
     assert reply["result"]["isError"] is True and "token_limit" in reply["result"]["content"][0]["text"]
     assert fake_embeddings.calls == []
@@ -153,7 +153,7 @@ async def test_m2_with_insert_revoked_on_gateway_decisions_search_is_503_decisio
 # ------------------------------------------------------------------ M3: /v1/config hides KBs the policy denies
 
 async def test_m3_config_lists_only_the_knowledge_bases_the_policy_allows(client, client_b, pool, tenant_a, tenant_b, database_url):
-    publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["legal"]})
+    await publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["legal"]})
     resp = await client.get("/v1/config")
     assert resp.status_code == 200, resp.text
     assert set(resp.json()["namespaces"]) == {"legal"}
@@ -161,7 +161,7 @@ async def test_m3_config_lists_only_the_knowledge_bases_the_policy_allows(client
     other = await client_b.get("/v1/config")  # tenant B has no policy: all of its own knowledge bases
     assert set(other.json()["namespaces"]) == {"legal", "kyc_aml", "default"}
 
-    publish(database_url, tenant_a, {**ALL, "allowed_kbs": []})
+    await publish(database_url, tenant_a, {**ALL, "allowed_kbs": []})
     assert (await client.get("/v1/config")).json()["namespaces"] == {}
     assert {(r["action"], r["outcome"]) for r in await rows(pool, tenant_a)} == {("kb.read", "allow")}
 
@@ -238,14 +238,14 @@ async def test_l3_the_completion_max_tokens_count_against_max_tokens_per_request
     estimate = estimate_tokens(QUERY["query"], GENERATION_MAX_TOKENS)
     assert estimate > GENERATION_MAX_TOKENS > estimate_tokens(QUERY["query"])  # the input alone would fit under the cap below
 
-    publish(database_url, tenant_a, {**ALL, "max_tokens_per_request": GENERATION_MAX_TOKENS})
+    await publish(database_url, tenant_a, {**ALL, "max_tokens_per_request": GENERATION_MAX_TOKENS})
     err = error_of(await client.post("/v1/search", json=QUERY), 403, "policy_denied")
     assert err["message"] == "Denied by policy (reason: token_limit)"
     assert fake_llm.calls == [] and len(fake_embeddings.calls) == embedded_before
     denied = await rows(pool, tenant_a, "AND outcome = 'deny'")
     assert summary(denied) == [("model.invoke", GEN_MODEL, "deny", "policy", "token_limit")]
 
-    publish(database_url, tenant_a, {**ALL, "max_tokens_per_request": estimate})  # exactly the estimate fits
+    await publish(database_url, tenant_a, {**ALL, "max_tokens_per_request": estimate})  # exactly the estimate fits
     assert (await client.post("/v1/search", json=QUERY)).status_code == 200
     assert fake_llm.kinds == ["synthesis"]
 
@@ -253,7 +253,7 @@ async def test_l3_the_completion_max_tokens_count_against_max_tokens_per_request
 async def test_l3_the_agent_run_counts_its_completion_tokens_too(client, pool, tenant_a, database_url, fake_llm, fake_embeddings):
     from api.agent.models import AGENT_MAX_TOKENS
 
-    publish(database_url, tenant_a, {**ALL, "max_tokens_per_request": AGENT_MAX_TOKENS})
+    await publish(database_url, tenant_a, {**ALL, "max_tokens_per_request": AGENT_MAX_TOKENS})
     error_of(await client.post("/v1/agent/query", json=AGENT), 403, "policy_denied")
     assert fake_llm.calls == [] and fake_embeddings.calls == []
     assert summary(await rows(pool, tenant_a, "AND outcome = 'deny'")) == [("model.invoke", GEN_MODEL, "deny", "policy", "token_limit")]
@@ -265,7 +265,7 @@ async def test_l4_no_verifier_call_after_a_halt(client, pool, tenant_a, database
     looping = LoopingLLM(agent_namespace="legal")
     fake_llm.use(looping)
     await ingest(client)
-    publish(database_url, tenant_a, {**ALL, "max_tool_calls": 1})
+    await publish(database_url, tenant_a, {**ALL, "max_tool_calls": 1})
 
     resp = await client.post("/v1/agent/query", json={**AGENT, "enable_verifier": True})
     assert resp.status_code == 200, resp.text
@@ -299,21 +299,21 @@ async def test_every_reason_the_gateway_records_is_in_the_catalogue(client, pool
     assert (await client.post("/v1/search", json=QUERY)).status_code == 200  # allowed
     error_of(await client.get("/v1/overview"), 403, "forbidden")  # missing scope (the full key has no audit:read)
 
-    publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["legal"], "blocked_terms": ["project zephyr"], "max_tokens_per_request": 5})
+    await publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["legal"], "blocked_terms": ["project zephyr"], "max_tokens_per_request": 5})
     error_of(await client.post("/v1/search", json={**QUERY, "namespace": "kyc_aml"}), 403, "policy_denied")  # kb_not_allowed
     error_of(await client.post("/v1/search", json={**QUERY, "query": "tell me about project zephyr"}), 400, "query_blocked")  # guardrail
     error_of(await client.post("/v1/search", json={**QUERY, "query": "breach " * 10}), 403, "policy_denied")  # token_limit
 
-    publish(database_url, tenant_a, {**ALL, "allowed_models": ["some/other-model"]})
+    await publish(database_url, tenant_a, {**ALL, "allowed_models": ["some/other-model"]})
     error_of(await client.post("/v1/search", json=QUERY), 403, "policy_denied")  # model_not_allowed
 
-    publish(database_url, tenant_a, {**ALL, "allowed_tools": []})
+    await publish(database_url, tenant_a, {**ALL, "allowed_tools": []})
     resp = await client.post("/v1/agent/query", json=AGENT)  # tool_not_allowed: a flagged partial answer, not an error
     assert resp.status_code == 200 and "tool_not_allowed" in resp.json()["flag_reason"]
 
     looping = LoopingLLM(agent_namespace="legal")
     fake_llm.use(looping)
-    publish(database_url, tenant_a, {**ALL, "max_tool_calls": 1})
+    await publish(database_url, tenant_a, {**ALL, "max_tool_calls": 1})
     assert (await client.post("/v1/agent/query", json={**AGENT, "enable_verifier": False})).status_code == 200  # tool_call_limit
 
     recorded = {r["reason"] for r in await pool.fetch("SELECT DISTINCT reason FROM gateway_decisions WHERE tenant_id = $1", UUID(tenant_a.id))}

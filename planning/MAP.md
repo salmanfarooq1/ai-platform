@@ -91,6 +91,6 @@ M0 journey steps today: modules off (done locally in 012) · deny by policy (don
 ## Now (2026-11-19)
 - **015 closed** (local POC lifecycle): default Compose API, persistent receipt key, online backup, checked teardown, real M0 restore drill. `accept.sh` 24/25; owner commits.
 - **Carried to 016 (owner decision S015-image-defer):** bump and scan Ollama 0.40.16 and SeaweedFS 4.54; image gate unchanged, no exception.
-- **Next:** 016 gateway service and proxy, single-builder method (Terra builds, Sol reviews).
+- **Current:** [016 gateway service and proxy](sprints/016-gateway-service-and-proxy/report.md). Issuer-bound model and MCP routes, operator controls, signed receipts and showback are implemented. The final image gate, deployed egress proof and reference-host performance remain open.
 - **Open:** 012 close items; owner sign-off of the re-plan diff; product map draft.
 - Environment: Docker data disk on D: (25 GB free before pulls). WSL `systemd=false` fixes the Docker integration race. Local Playwright: `scratch/pw/run.sh`.

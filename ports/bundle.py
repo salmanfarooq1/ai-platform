@@ -9,6 +9,7 @@ from ports.evidence import DecisionSink, EvidenceLookup
 from ports.knowledge import KnowledgeStore
 from ports.lineage import LineageEmitter
 from ports.llm import ChatModelPort, LLMPort
+from ports.mcp_peer import McpPeer
 from ports.model_limits import ModelLimitStore
 from ports.models import ModelCatalog
 from ports.objects import ObjectStore
@@ -31,3 +32,4 @@ class Adapters:
     lineage: LineageEmitter
     model_catalog: ModelCatalog
     model_limits: ModelLimitStore
+    mcp_peer: McpPeer

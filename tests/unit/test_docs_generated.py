@@ -80,6 +80,11 @@ def test_every_reason_code_is_in_the_api_readme():
 
 
 def test_the_event_catalogue_lists_the_data_fields_of_the_real_events():
+    from core.database.gateway_mcp import Server, mcp_event
+    from core.database.gateway_usage import reconciled_event
+    from core.identity.gateway_agents import RegisteredAgent, _agent_event
+    from core.identity.gateway_test import test_key_event
+    from ports.events import GATEWAY_AGENT_REGISTERED, GATEWAY_AGENT_UPDATED
     from workers.handlers.ingest import completed_event
     from workers.handlers.purge import purge_event
 
@@ -90,7 +95,15 @@ def test_the_event_catalogue_lists_the_data_fields_of_the_real_events():
         "allow", "allowed", None, None, None, {},
     ), uuid4())
     job = _job({"document_id": "d", "namespace": "n", "content_hash": "h"})
-    events = [decision, completed_event(job, "done", 1), purge_event(job, 1, 2, "h", 90)]
+    agent = RegisteredAgent(uuid4(), ctx.principal.id, ctx.principal.id, "external", None, None, False, 1)
+    events = [
+        decision, completed_event(job, "done", 1), purge_event(job, 1, 2, "h", 90),
+        _agent_event(GATEWAY_AGENT_REGISTERED, ctx.principal, agent),
+        _agent_event(GATEWAY_AGENT_UPDATED, ctx.principal, agent),
+        mcp_event(ctx.principal, Server(uuid4(), "fixture", 2), "approved"),
+        test_key_event(ctx.principal, uuid4(), agent.id, "issued"),
+        reconciled_event(ctx.principal.tenant_id, 1),
+    ]
     assert {e.type for e in events} == set(by_type)
     for event in events:
         info = by_type[event.type]

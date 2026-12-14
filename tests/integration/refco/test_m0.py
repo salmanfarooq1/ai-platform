@@ -63,7 +63,7 @@ async def test_denied_search_makes_no_model_request(make_client, pool, tenant_a,
         principal = create_principal(conn, tenant_a.slug, "user", "reference-consumer")
         key = create_key(conn, principal, ["query"])
     client = make_client({"Authorization": f"Bearer {key.token}"})
-    publish(database_url, tenant_a, {"allowed_kbs": "*", "allowed_models": [str(get_settings().embed_model)], "allowed_tools": "*"})
+    await publish(database_url, tenant_a, {"allowed_kbs": "*", "allowed_models": [str(get_settings().embed_model)], "allowed_tools": "*"})
     chat_before = len(fake_llm.calls)
     embeddings_before = len(fake_embeddings.calls)
     ollama_requests_before = len(recording_ollama[0])

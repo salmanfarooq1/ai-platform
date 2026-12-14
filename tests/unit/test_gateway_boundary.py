@@ -90,7 +90,8 @@ def test_a_boundary_is_frozen():
 
 def test_the_default_boundary_is_what_scopes_grant_over_the_platform_defaults():
     boundary = build_boundary(make_principal(("query",)), None)
-    assert boundary.actions == {"kb.read", "model.invoke", "tool.call", "feedback.write", "system.read"}
+    assert boundary.actions == {"kb.read", "model.invoke", "tool.call", "feedback.write", "system.read",
+                                "gateway.mcp.list", "gateway.mcp.call", "gateway.test.run"}
     assert boundary.kbs == boundary.tools == boundary.models == {WILDCARD}
     assert boundary.max_tool_calls == DEFAULT_POLICY.max_tool_calls and boundary.policy_version is None
     assert boundary.visible_kbs() is None
@@ -112,7 +113,7 @@ def test_a_policy_narrows_resources_but_cannot_grant_actions_the_scopes_lack():
 def test_unknown_scopes_grant_nothing_and_admin_grants_everything():
     assert build_boundary(make_principal(("root",)), None).actions == frozenset()
     assert build_boundary(make_principal(("admin",)), None).actions == {
-        "kb.read", "kb.write", "model.invoke", "tool.call", "agent.run", "feedback.write", "analytics.read", "audit.read", "system.read"}
+        "kb.read", "kb.write", "model.invoke", "tool.call", "agent.run", "feedback.write", "analytics.read", "audit.read", "system.read", "gateway.agent.manage", "gateway.mcp.manage", "gateway.mcp.list", "gateway.mcp.call", "gateway.test.manage", "gateway.test.run"}
 
 
 def test_the_deny_all_boundary_allows_nothing():

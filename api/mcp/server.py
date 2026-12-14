@@ -30,14 +30,17 @@ def _expected_errors(fn: Callable[..., Awaitable[Any]], error_type: type[ToolErr
 
 
 class PlatformMCPServer(MCPServer[Any]):
-    """MCPServer plus the app-context dict that tools read (see transport.init_mcp_context)."""
+    """MCP server with sanitized tool and resource failures."""
 
-    _dependency_overrides: dict[str, Any]
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.registrations: list[tuple[str, tuple[Any, ...], dict[str, Any], Callable[..., Any]]] = []
 
     def tool(self, *args: Any, **kwargs: Any) -> Any:
         register = super().tool(*args, **kwargs)
 
         def decorate(fn: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
+            self.registrations.append(("tool", args, kwargs, fn))
             register(_expected_errors(fn, ToolError))
             return fn
         return decorate
@@ -46,18 +49,43 @@ class PlatformMCPServer(MCPServer[Any]):
         register = super().resource(*args, **kwargs)
 
         def decorate(fn: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
+            self.registrations.append(("resource", args, kwargs, fn))
             register(_expected_errors(fn, ResourceError))
             return fn
         return decorate
 
 
-mcp = PlatformMCPServer(
-    "RAG-Platform",
-    instructions=(
-        "Compliance document research server. Use search_documents for "
-        "single-namespace queries and multi_namespace_search for cross-regulation "
-        "comparisons. Call list_namespaces first if you are unsure which scope to use."
-    ),
-)
-mcp._dependency_overrides = {}
+    def prompt(self, *args: Any, **kwargs: Any) -> Any:
+        register = super().prompt(*args, **kwargs)
 
+        def decorate(fn: Callable[..., Any]) -> Callable[..., Any]:
+            self.registrations.append(("prompt", args, kwargs, fn))
+            return register(fn)
+        return decorate
+
+
+def _new_server() -> PlatformMCPServer:
+    return PlatformMCPServer(
+        "RAG-Platform",
+        instructions=(
+            "Compliance document research server. Use search_documents for "
+            "single-namespace queries and multi_namespace_search for cross-regulation "
+            "comparisons. Call list_namespaces first if you are unsure which scope to use."
+        ),
+    )
+
+
+# Declaration target for the static tools. Runtime apps construct their own SDK server.
+mcp = _new_server()
+
+
+def create_mcp_server() -> PlatformMCPServer:
+    import api.mcp.prompts  # noqa: F401 - registers declarations
+    import api.mcp.resources  # noqa: F401 - registers declarations
+    import api.mcp.tools  # noqa: F401 - registers declarations
+
+    server = _new_server()
+    for kind, args, kwargs, fn in mcp.registrations:
+        decorator = getattr(server, kind)
+        decorator(*args, **kwargs)(fn)
+    return server

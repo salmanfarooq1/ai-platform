@@ -28,9 +28,11 @@ def platform_config(monkeypatch, app_database_url, clean_state):
     security applies to everything it does.
 
     """
+    import api.main
     import config
     import core.database.pool
 
+    monkeypatch.setattr(api.main.settings, "mcp_legacy_sse", True)
     monkeypatch.setitem(core.database.pool.DATABASE_CONFIG, "url", app_database_url)
     monkeypatch.setitem(core.database.pool.DATABASE_CONFIG, "pool_size", 4)
     # Legacy gateway journeys pin their historical chat alias; default selection is covered in WP7 unit tests.

@@ -56,6 +56,35 @@
         "title": "AgentCitation",
         "type": "object"
       },
+      "AgentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegisteredAgent"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AgentPage",
+        "type": "object"
+      },
       "AgentRequest": {
         "properties": {
           "enable_verifier": {
@@ -424,6 +453,28 @@
         "title": "AgentRunPage",
         "type": "object"
       },
+      "Approval": {
+        "additionalProperties": false,
+        "properties": {
+          "digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Digest",
+            "type": "string"
+          },
+          "expected_revision": {
+            "maximum": 9.223372036854776e+18,
+            "minimum": 1.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_revision",
+          "digest"
+        ],
+        "title": "Approval",
+        "type": "object"
+      },
       "Body_ingest_v1_ingest_post": {
         "properties": {
           "file": {
@@ -436,6 +487,26 @@
           "file"
         ],
         "title": "Body_ingest_v1_ingest_post",
+        "type": "object"
+      },
+      "Catalog": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ToolDefinition"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "server": {
+            "$ref": "#/components/schemas/Server"
+          }
+        },
+        "required": [
+          "server",
+          "items"
+        ],
+        "title": "Catalog",
         "type": "object"
       },
       "ChatMessage": {
@@ -460,6 +531,143 @@
           "content"
         ],
         "title": "ChatMessage",
+        "type": "object"
+      },
+      "ClientSetup": {
+        "properties": {
+          "chat_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Url"
+          },
+          "embeddings_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embeddings Url"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "purpose_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Purpose Codes",
+            "type": "array"
+          },
+          "resource_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Url"
+          },
+          "test_agent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Agent Id"
+          },
+          "test_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Model"
+          }
+        },
+        "required": [
+          "resource_url",
+          "issuer",
+          "chat_url",
+          "embeddings_url",
+          "purpose_codes",
+          "test_agent_id",
+          "test_model"
+        ],
+        "title": "ClientSetup",
+        "type": "object"
+      },
+      "CostCentreUsage": {
+        "properties": {
+          "cost_centre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Centre"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "settled": {
+            "title": "Settled",
+            "type": "integer"
+          },
+          "unknown": {
+            "title": "Unknown",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cost_centre",
+          "settled",
+          "pending",
+          "unknown",
+          "cost_usd"
+        ],
+        "title": "CostCentreUsage",
         "type": "object"
       },
       "DecisionDetail": {
@@ -958,6 +1166,31 @@
           "version"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "IssuedTestKey": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "expires_at",
+          "token"
+        ],
+        "title": "IssuedTestKey",
         "type": "object"
       },
       "Job": {
@@ -1787,6 +2020,125 @@
         "title": "ReceiptKey",
         "type": "object"
       },
+      "RegisteredAgent": {
+        "properties": {
+          "card_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Digest"
+          },
+          "cost_centre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Centre"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "ours",
+              "client",
+              "external"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "owner_id": {
+            "format": "uuid",
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "principal_id": {
+            "format": "uuid",
+            "title": "Principal Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "stopped": {
+            "title": "Stopped",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "principal_id",
+          "owner_id",
+          "kind",
+          "cost_centre",
+          "card_digest",
+          "stopped",
+          "revision"
+        ],
+        "title": "RegisteredAgent",
+        "type": "object"
+      },
+      "Registration": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_principal_id": {
+            "format": "uuid",
+            "title": "Agent Principal Id",
+            "type": "string"
+          },
+          "card_digest": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Digest"
+          },
+          "cost_centre": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Centre"
+          },
+          "kind": {
+            "enum": [
+              "ours",
+              "client",
+              "external"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent_principal_id",
+          "kind"
+        ],
+        "title": "Registration",
+        "type": "object"
+      },
       "RequestDetail": {
         "properties": {
           "decisions": {
@@ -1943,6 +2295,95 @@
           "policy_version"
         ],
         "title": "RequestSummary",
+        "type": "object"
+      },
+      "Revision": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "maximum": 9.223372036854776e+18,
+            "minimum": 1.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_revision"
+        ],
+        "title": "Revision",
+        "type": "object"
+      },
+      "RouteStatus": {
+        "properties": {
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "public_model": {
+            "title": "Public Model",
+            "type": "string"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "closed",
+                  "open",
+                  "trial_available",
+                  "trial_in_progress"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "unavailable",
+                "type": "string"
+              }
+            ],
+            "title": "State"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "use": {
+            "enum": [
+              "chat",
+              "embeddings"
+            ],
+            "title": "Use",
+            "type": "string"
+          }
+        },
+        "required": [
+          "public_model",
+          "use",
+          "priority",
+          "target",
+          "state"
+        ],
+        "title": "RouteStatus",
         "type": "object"
       },
       "RunDecisionOut": {
@@ -2226,6 +2667,69 @@
         "title": "SearchResult",
         "type": "object"
       },
+      "Server": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "server_key": {
+            "title": "Server Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "server_key",
+          "revision"
+        ],
+        "title": "Server",
+        "type": "object"
+      },
+      "ServerList": {
+        "properties": {
+          "configured_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Configured Keys",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Server"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "configured_keys",
+          "items"
+        ],
+        "title": "ServerList",
+        "type": "object"
+      },
+      "ServerRegistration": {
+        "additionalProperties": false,
+        "properties": {
+          "server_key": {
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+            "title": "Server Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "server_key"
+        ],
+        "title": "ServerRegistration",
+        "type": "object"
+      },
       "SessionInfo": {
         "properties": {
           "csrf_token": {
@@ -2266,6 +2770,34 @@
         "title": "SessionInfo",
         "type": "object"
       },
+      "ShowbackPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CostCentreUsage"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ShowbackPage",
+        "type": "object"
+      },
       "SignInRequest": {
         "properties": {
           "api_key": {
@@ -2279,6 +2811,27 @@
           "api_key"
         ],
         "title": "SignInRequest",
+        "type": "object"
+      },
+      "StopUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "maximum": 9.223372036854776e+18,
+            "minimum": 1.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "stopped": {
+            "title": "Stopped",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stopped",
+          "expected_revision"
+        ],
+        "title": "StopUpdate",
         "type": "object"
       },
       "TenantInfo": {
@@ -2319,6 +2872,21 @@
         "title": "TenantRef",
         "type": "object"
       },
+      "TestKeyScope": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "format": "uuid",
+            "title": "Agent Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent_id"
+        ],
+        "title": "TestKeyScope",
+        "type": "object"
+      },
       "ToolCall": {
         "properties": {
           "arguments": {
@@ -2329,6 +2897,55 @@
           }
         },
         "title": "ToolCall",
+        "type": "object"
+      },
+      "ToolDefinition": {
+        "properties": {
+          "approved_definition": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Definition"
+          },
+          "approved_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Digest"
+          },
+          "definition": {
+            "additionalProperties": true,
+            "title": "Definition",
+            "type": "object"
+          },
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "definition",
+          "digest",
+          "approved_digest",
+          "approved_definition"
+        ],
+        "title": "ToolDefinition",
         "type": "object"
       },
       "ToolResult": {
@@ -2726,6 +3343,176 @@
         "summary": "Agent Query",
         "tags": [
           "agent"
+        ]
+      }
+    },
+    "/v1/agent/registry": {
+      "get": {
+        "operationId": "list_registered_agents_v1_agent_registry_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Registered Agents",
+        "tags": [
+          "gateway"
+        ]
+      },
+      "post": {
+        "operationId": "register_v1_agent_registry_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Registration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisteredAgent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Register",
+        "tags": [
+          "gateway"
+        ]
+      }
+    },
+    "/v1/agent/registry/{agent_id}/stop": {
+      "put": {
+        "description": "Update admission for subsequent external Gateway calls.",
+        "operationId": "update_stop_v1_agent_registry__agent_id__stop_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisteredAgent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Stop",
+        "tags": [
+          "gateway"
         ]
       }
     },
@@ -3271,6 +4058,479 @@
         "summary": "Submit Feedback",
         "tags": [
           "feedback"
+        ]
+      }
+    },
+    "/v1/gateway/clients": {
+      "get": {
+        "operationId": "client_setup_v1_gateway_clients_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSetup"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Client Setup",
+        "tags": [
+          "gateway"
+        ]
+      }
+    },
+    "/v1/gateway/mcp/servers": {
+      "get": {
+        "operationId": "servers_v1_gateway_mcp_servers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Servers",
+        "tags": [
+          "gateway"
+        ]
+      },
+      "post": {
+        "operationId": "register_v1_gateway_mcp_servers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerRegistration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Server"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Register",
+        "tags": [
+          "gateway"
+        ]
+      }
+    },
+    "/v1/gateway/mcp/servers/{server_id}": {
+      "get": {
+        "operationId": "catalog_v1_gateway_mcp_servers__server_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Server Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Catalog",
+        "tags": [
+          "gateway"
+        ]
+      }
+    },
+    "/v1/gateway/mcp/servers/{server_id}/refresh": {
+      "post": {
+        "operationId": "refresh_v1_gateway_mcp_servers__server_id__refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Server Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Revision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Server"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Refresh",
+        "tags": [
+          "gateway"
+        ]
+      }
+    },
+    "/v1/gateway/mcp/servers/{server_id}/tools/{name}/approval": {
+      "put": {
+        "operationId": "approve_v1_gateway_mcp_servers__server_id__tools__name__approval_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "server_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Server Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Approval"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Server"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Approve",
+        "tags": [
+          "gateway"
+        ]
+      }
+    },
+    "/v1/gateway/models": {
+      "get": {
+        "operationId": "models_v1_gateway_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RouteStatus"
+                  },
+                  "title": "Response Models V1 Gateway Models Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Models",
+        "tags": [
+          "gateway"
+        ]
+      }
+    },
+    "/v1/gateway/showback": {
+      "get": {
+        "operationId": "get_showback_v1_gateway_showback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "maximum": 90,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^(?:[a-z][a-z0-9_-]{0,63})?$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowbackPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Showback",
+        "tags": [
+          "gateway-usage"
+        ]
+      }
+    },
+    "/v1/gateway/test": {
+      "post": {
+        "operationId": "run_v1_gateway_test_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Run",
+        "tags": [
+          "gateway-test"
+        ]
+      }
+    },
+    "/v1/gateway/test/keys": {
+      "post": {
+        "operationId": "issue_v1_gateway_test_keys_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestKeyScope"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedTestKey"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Issue",
+        "tags": [
+          "gateway-test"
+        ]
+      }
+    },
+    "/v1/gateway/test/keys/{key_id}": {
+      "delete": {
+        "operationId": "revoke_v1_gateway_test_keys__key_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke",
+        "tags": [
+          "gateway-test"
         ]
       }
     },

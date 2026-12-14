@@ -31,6 +31,7 @@ import base64
 import binascii
 import hashlib
 import json
+import re
 import sys
 from collections.abc import Mapping
 from datetime import datetime, timezone
@@ -64,7 +65,7 @@ def _versioned(record: dict[str, Any], version: Any, extensions: Any) -> dict[st
 
 def _validate_extensions(extensions: Mapping[str, Any]) -> None:
     """Keep the offline verifier's small, closed registry in sync with evidence/extensions.py."""
-    if set(extensions) - {"model", "stages", "guardrails"}:
+    if set(extensions) - {"model", "stages", "guardrails", "gateway"}:
         raise ValueError("extension key is not registered")
     guardrails = extensions.get("guardrails")
     if guardrails is not None and (
@@ -87,6 +88,8 @@ def _validate_extensions(extensions: Mapping[str, Any]) -> None:
             raise ValueError("model extension has an invalid value")
         if not isinstance(model["region"], str):
             raise ValueError("model extension region must be text")
+    if "gateway" in extensions:
+        _validate_gateway(extensions["gateway"])
     stages = extensions.get("stages")
     if stages is not None:
         expected = ["principal", "module", "boundary", "model", "policy", "guardrails", "rate", "budget", "cost"]
@@ -101,6 +104,31 @@ def _validate_extensions(extensions: Mapping[str, Any]) -> None:
                 raise ValueError("stage reason must be text or null")
             if type(row["duration_us"]) is not int or row["duration_us"] < 0:
                 raise ValueError("stage duration must be a non-negative integer")
+
+def _validate_gateway(value: Any) -> None:
+    uuid_pattern = r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"
+    centre_pattern = r"[a-z][a-z0-9_-]{0,63}"
+    patterns = {
+        "agent_id": uuid_pattern, "run_id": uuid_pattern, "purpose": centre_pattern,
+        "trace_id": r"[a-f0-9]{32}", "action_sha256": r"[a-f0-9]{64}",
+    }
+    required = {*patterns, "version", "agent_revision", "cost_centre"}
+    tool = {"tool_revision", "tool_sha256"}
+    if not isinstance(value, Mapping) or set(value) not in (required, required | tool):
+        raise ValueError("gateway extension has invalid fields")
+    if tool <= set(value):
+        patterns["tool_sha256"] = r"[a-f0-9]{64}"
+    if value["cost_centre"] is not None:
+        patterns["cost_centre"] = centre_pattern
+    for name, pattern in patterns.items():
+        if not isinstance(value[name], str) or re.fullmatch(pattern, value[name]) is None:
+            raise ValueError("gateway extension has an invalid identifier")
+    if type(value["version"]) is not int or value["version"] != 1:
+        raise ValueError("gateway extension version is unsupported")
+    for name in ("agent_revision", "tool_revision"):
+        if name in value and (type(value[name]) is not int or not 1 <= value[name] <= 2**63 - 1):
+            raise ValueError("gateway extension has an invalid revision")
+
 
 def format_time(value: Any) -> str:
     moment = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))

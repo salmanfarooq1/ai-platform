@@ -12,6 +12,7 @@ the MCP endpoints are raw ASGI apps: the session needs `query` or `kb:read` here
 import logging
 
 from fastapi import Request
+from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from api.auth import record_run_token_denial
@@ -56,6 +57,30 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if request.method == "OPTIONS" or not (requires_auth(path) or guarded_metrics):
             return await call_next(request)
         if request.method == "POST" and path in SESSION_CREATE_PATHS:
+            return await call_next(request)
+
+        if path in getattr(request.app.state, "gateway_external_paths", ()) and (
+            request.method == "POST" or path == f"{API_PREFIX}/mcp"
+        ):
+            return await self._external(request, call_next)
+
+        if path == f"{API_PREFIX}/gateway/test" and request.method == "POST":
+            from core.identity.gateway_test import authenticate
+
+            token = _bearer_token(request)
+            grant = None
+            if token is not None and len(request.headers.getlist("authorization")) == 1:
+                try:
+                    grant = await authenticate(request.app.state.db_pool, token)
+                except Exception:
+                    logger.error("Gateway Test authentication unavailable")
+                    return error_response("service_unavailable", "Authentication is unavailable", 503, request)
+            if grant is None:
+                logger.info("authentication failed: Gateway Test credential rejected")
+                return error_response("unauthorized", "Missing or invalid credentials", 401, request,
+                                      headers={"WWW-Authenticate": "Bearer"})
+            request.state.gateway_test_grant = grant
+            request.state.gateway_test_token = token
             return await call_next(request)
 
         def deny(reason: str):
@@ -132,4 +157,35 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 request.scope["user"] = AuthenticatedUser(AccessToken(
                     token="", client_id=str(principal.id), subject=str(principal.tenant_id), scopes=sorted(principal.scopes),
                 ))
+        return await call_next(request)
+
+    async def _external(self, request: Request, call_next):
+        token = _bearer_token(request)
+        verifier: JwtVerifier | None = request.app.state.gateway_jwt_verifier
+        principal = None
+        if token and len(token) <= 8192 and len(request.headers.getlist("authorization")) == 1 and verifier:
+            try:
+                claims = await verifier.verify_external(token)
+                principal = await confirm_jwt_principal(request.app.state.db_pool, claims.principal)
+            except JwtError:
+                pass
+            except Exception:
+                logger.error("external gateway authentication unavailable")
+                return JSONResponse({"error": {"message": "Authentication is unavailable", "type": "server_error",
+                                               "code": "service_unavailable"}}, status_code=503)
+        if principal is None:
+            logger.info("authentication failed: external Gateway credential rejected")
+            if request.url.path == f"{API_PREFIX}/mcp":
+                resource = request.app.state.gateway_settings.gateway_resource_url
+                metadata_url = resource.removesuffix(f"{API_PREFIX}/mcp") + "/.well-known/oauth-protected-resource" + f"{API_PREFIX}/mcp"
+                return JSONResponse(
+                    {"jsonrpc": "2.0", "id": None, "error": {"code": -32000, "message": "Missing or invalid credentials"}},
+                    status_code=401, headers={"WWW-Authenticate": f'Bearer resource_metadata="{metadata_url}"'},
+                )
+            return JSONResponse(
+                {"error": {"message": "Missing or invalid credentials", "type": "invalid_request_error",
+                           "code": "unauthorized"}}, status_code=401, headers={"WWW-Authenticate": "Bearer"},
+            )
+        request.state.principal = principal
+        request.state.gateway_issuer = claims
         return await call_next(request)

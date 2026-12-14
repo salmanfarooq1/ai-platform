@@ -4,14 +4,14 @@ Scenario numbers (1-9) follow planning/sprints/004-gateway-core/blueprint.md. Sc
 5 is the unchanged rate and budget tests in test_tenancy.py and test_errors_and_headers.py, 8 is
 tests/unit/test_gateway_import_lint.py.
 """
+import asyncio
 import json
 from uuid import UUID
 
 import pytest
 
 from adapters.redis_cache import RedisCache
-from api.mcp.context import current_principal
-from api.mcp.server import mcp
+from api.mcp.context import current_mcp_context, current_principal
 from core.identity.admin import admin_connection
 from core.identity.models import Principal
 from gateway.admin import set_policy
@@ -24,9 +24,13 @@ ALL = {"allowed_kbs": "*", "allowed_models": "*", "allowed_tools": "*"}
 AGENT = {"question": "breach notification supervisory authority 72 hours", "namespace": "legal"}
 
 
-def publish(dsn, tenant, document):
-    with admin_connection(dsn) as conn:
-        return set_policy(conn, tenant.slug, document, "e2e")
+async def publish(dsn, tenant, document):
+    def write():
+        with admin_connection(dsn) as conn:
+            return set_policy(conn, tenant.slug, document, "e2e")
+
+    # The policy writer locks the tenant row, which request-owned background writes can still hold.
+    return await asyncio.to_thread(write)
 
 
 async def rows(pool, tenant, where=""):
@@ -50,7 +54,7 @@ def error_of(resp, status, code):
 # ------------------------------------------------------------------ 1. KB allow-list
 
 async def test_1_policy_allowing_only_legal_denies_search_of_kyc_aml(client, pool, tenant_a, database_url, fake_llm, fake_embeddings):
-    publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["legal"]})
+    await publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["legal"]})
     await ingest(client)
     embedded_before = len(fake_embeddings.calls)
 
@@ -74,7 +78,7 @@ async def test_1b_the_policy_also_guards_ingest_and_the_document_list(client, po
     await ingest(client, content=b"# AML\n\nReport suspicious activity.\n", name="aml.md", namespace="kyc_aml")
     assert {d["namespace"] for d in (await client.get("/v1/documents")).json()["documents"]} == {"legal", "kyc_aml"}
 
-    publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["legal"]})
+    await publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["legal"]})
     assert {d["namespace"] for d in (await client.get("/v1/documents")).json()["documents"]} == {"legal"}
     error_of(await client.get("/v1/documents", params={"namespace": "kyc_aml"}), 403, "policy_denied")
     error_of(await ingest(client, namespace="kyc_aml", name="more.md"), 403, "policy_denied")
@@ -95,7 +99,7 @@ async def test_1c_a_tenant_without_a_policy_keeps_todays_behaviour(client, pool,
 async def test_2_policy_without_the_retrieve_tool_gives_a_flagged_answer_not_a_500(client, pool, tenant_a, database_url, fake_llm, fake_embeddings):
     fake_llm.agent_namespace = "legal"
     await ingest(client)
-    publish(database_url, tenant_a, {**ALL, "allowed_tools": ["list_namespaces"]})
+    await publish(database_url, tenant_a, {**ALL, "allowed_tools": ["list_namespaces"]})
 
     resp = await client.post("/v1/agent/query", json=AGENT)
     assert resp.status_code == 200, resp.text
@@ -125,7 +129,7 @@ async def test_3_max_tool_calls_stops_a_looping_agent_with_a_partial_flagged_ans
     looping = LoopingLLM(agent_namespace="legal")
     fake_llm.use(looping)
     await ingest(client)
-    publish(database_url, tenant_a, {**ALL, "max_tool_calls": 1})
+    await publish(database_url, tenant_a, {**ALL, "max_tool_calls": 1})
 
     resp = await client.post("/v1/agent/query", json={**AGENT, "enable_verifier": False})
     assert resp.status_code == 200, resp.text
@@ -160,7 +164,7 @@ async def test_3b_verifier_retries_count_toward_max_tool_calls(client, pool, ten
     llm = StrictVerifier(agent_namespace="legal")
     fake_llm.use(llm)
     await ingest(client)
-    publish(database_url, tenant_a, {**ALL, "max_tool_calls": 1})
+    await publish(database_url, tenant_a, {**ALL, "max_tool_calls": 1})
 
     resp = await client.post("/v1/agent/query", json={**AGENT, "max_verify_retries": 2})
     assert resp.status_code == 200, resp.text
@@ -178,7 +182,7 @@ async def test_3b_verifier_retries_count_toward_max_tool_calls(client, pool, ten
 async def test_4_a_model_not_in_allowed_models_is_403_before_any_llm_call(client, pool, tenant_a, database_url, fake_llm, fake_embeddings):
     await ingest(client)
     embedded_before = len(fake_embeddings.calls)
-    publish(database_url, tenant_a, {**ALL, "allowed_models": ["some/other-model"]})
+    await publish(database_url, tenant_a, {**ALL, "allowed_models": ["some/other-model"]})
 
     err = error_of(await client.post("/v1/search", json=QUERY), 403, "policy_denied")
     assert err["message"] == "Denied by policy (reason: model_not_allowed)"
@@ -191,7 +195,7 @@ async def test_4_a_model_not_in_allowed_models_is_403_before_any_llm_call(client
 
 
 async def test_4b_the_token_cap_denies_a_request_whose_estimate_is_over_it(client, pool, tenant_a, database_url, fake_llm, fake_embeddings):
-    publish(database_url, tenant_a, {**ALL, "max_tokens_per_request": 5})
+    await publish(database_url, tenant_a, {**ALL, "max_tokens_per_request": 5})
     err = error_of(await client.post("/v1/search", json={**QUERY, "query": "breach " * 10}), 403, "policy_denied")
     assert "token_limit" in err["message"] and fake_llm.calls == []
 
@@ -265,7 +269,7 @@ async def _mcp_call(app, client, headers, name, arguments):
 
 
 async def test_7_an_mcp_tool_denied_by_policy_is_an_mcp_error_and_a_decision_row_exists(app, client, pool, tenant_a, database_url, fake_llm, fake_embeddings):
-    publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["legal"]})
+    await publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["legal"]})
 
     reply = await _mcp_call(app, client, tenant_a.headers("full"), "search_documents", {"query": "retention", "namespace": "kyc_aml"})
     result = reply["result"]
@@ -282,19 +286,22 @@ async def test_7_an_mcp_tool_denied_by_policy_is_an_mcp_error_and_a_decision_row
 
 
 async def test_7b_mcp_tools_in_process_apply_policy_guardrails_and_kb_filtering(app, pool, tenant_a, database_url, fake_embeddings):
-    publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["legal", "default"], "blocked_terms": ["codename"]})
+    await publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["legal", "default"], "blocked_terms": ["codename"]})
+    legacy = app.state.legacy_mcp
+    context_token = current_mcp_context.set(legacy.context)
     token = current_principal.set(Principal(id=UUID(tenant_a.principal_id), tenant_id=UUID(tenant_a.id), kind="service",
                                             scopes=frozenset({"query", "kb:read"})))
     try:
         with pytest.raises(Exception, match="kb_not_allowed"):
-            await mcp.call_tool("get_ingestion_status", {"namespace": "kyc_aml"})
-        assert set(json.loads((await mcp.call_tool("list_namespaces", {})).content[0].text)) == {"default", "legal"}
-        blocked = json.loads((await mcp.call_tool("search_documents", {"query": "tell me the CODENAME", "namespace": "legal"})).content[0].text)
+            await legacy.server.call_tool("get_ingestion_status", {"namespace": "kyc_aml"})
+        assert set(json.loads((await legacy.server.call_tool("list_namespaces", {})).content[0].text)) == {"default", "legal"}
+        blocked = json.loads((await legacy.server.call_tool("search_documents", {"query": "tell me the CODENAME", "namespace": "legal"})).content[0].text)
         assert blocked["error"] == "query_blocked" and "codename" not in blocked["reason"].lower()
-        multi = json.loads((await mcp.call_tool("multi_namespace_search", {"query": "retention"})).content[0].text)
+        multi = json.loads((await legacy.server.call_tool("multi_namespace_search", {"query": "retention"})).content[0].text)
         assert multi["count"] == 0  # searched legal and default only; kyc_aml was never touched
     finally:
         current_principal.reset(token)
+        current_mcp_context.reset(context_token)
     assert {r["resource"] for r in await rows(pool, tenant_a, "AND outcome = 'allow' AND action = 'kb.read'")} <= {"legal", "default", None}
 
 
@@ -315,11 +322,11 @@ async def test_7c_opening_an_mcp_session_counts_against_the_rate_limit(app, clie
 
 async def test_9_a_policy_changed_between_two_requests_applies_to_the_second_only(client, pool, tenant_a, database_url, fake_llm, fake_embeddings):
     await ingest(client)
-    publish(database_url, tenant_a, ALL)
+    await publish(database_url, tenant_a, ALL)
     first = await client.post("/v1/search", json=QUERY)
     assert first.status_code == 200
 
-    publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["kyc_aml"]})
+    await publish(database_url, tenant_a, {**ALL, "allowed_kbs": ["kyc_aml"]})
     second = await client.post("/v1/search", json=QUERY)
     error_of(second, 403, "policy_denied")
 
@@ -347,13 +354,13 @@ async def test_9b_a_broken_active_policy_row_is_403_for_every_route_not_a_500(cl
 
 
 async def test_other_tenants_policy_does_not_affect_this_tenant(client, client_b, tenant_a, tenant_b, database_url, fake_llm, fake_embeddings):
-    publish(database_url, tenant_b, {**ALL, "allowed_kbs": []})  # B can read nothing
+    await publish(database_url, tenant_b, {**ALL, "allowed_kbs": []})  # B can read nothing
     assert (await client.post("/v1/search", json=QUERY)).status_code == 404  # A: no documents yet, not a policy deny
     error_of(await client_b.post("/v1/search", json=QUERY), 403, "policy_denied")
 
 
 async def test_guardrail_blocks_and_tenant_blocked_terms_are_400_query_blocked_and_recorded(client, pool, tenant_a, database_url, fake_llm, fake_embeddings):
-    publish(database_url, tenant_a, {**ALL, "blocked_terms": ["project zephyr"], "max_query_length": 60})
+    await publish(database_url, tenant_a, {**ALL, "blocked_terms": ["project zephyr"], "max_query_length": 60})
     err = error_of(await client.post("/v1/search", json={**QUERY, "query": "what is project   ZEPHYR about"}), 400, "query_blocked")
     assert "zephyr" not in err["message"].lower()
     error_of(await client.post("/v1/search", json={**QUERY, "query": "a" * 61}), 400, "query_blocked")

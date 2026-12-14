@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { PageHeader } from '@/components/governance/states'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AppShell } from './shell'
 import { useSession } from './session'
@@ -16,6 +17,11 @@ const LibraryPage = lazy(() => import('@/features/library/library-page'))
 const HistoryPage = lazy(() => import('@/features/history/history-page'))
 const RequestsPage = lazy(() => import('@/features/requests/requests-page'))
 const DecisionsPage = lazy(() => import('@/features/decisions/decisions-page'))
+const GatewayAgentsPage = lazy(() => import('@/features/gateway/agents-page'))
+const McpRegistryPage = lazy(() => import('@/features/gateway/mcp-registry-page'))
+const GatewayTestPage = lazy(() => import('@/features/gateway/test-page'))
+const GatewayConnectPage = lazy(() => import('@/features/gateway/connect-page'))
+const GatewayModelsPage = lazy(() => import('@/features/gateway/models-page'))
 const PoliciesPage = lazy(() => import('@/features/policies/policies-page'))
 const KeysPage = lazy(() => import('@/features/keys/keys-page'))
 const UsagePage = lazy(() => import('@/features/usage/usage-page'))
@@ -40,6 +46,13 @@ function RequireSession() {
   return <Outlet />
 }
 
+function GatewayAccess({ scope }: { scope: 'admin' | 'audit:read' }) {
+  const { can } = useSession()
+  if (can(scope)) return <Outlet />
+  const message = scope === 'admin' ? 'A tenant administrator can open this page.' : 'Audit access is required to open this page.'
+  return <><PageHeader title="Gateway" /><p role="alert">{message}</p></>
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -56,6 +69,15 @@ export function AppRoutes() {
           <Route path="requests/:requestId?" element={<Lazy><RequestsPage /></Lazy>} />
           <Route path="decisions" element={<Lazy><DecisionsPage /></Lazy>} />
           <Route path="decisions/:id" element={<Lazy><DecisionsPage /></Lazy>} />
+          <Route element={<GatewayAccess scope="admin" />}>
+            <Route path="agents" element={<Lazy><GatewayAgentsPage /></Lazy>} />
+            <Route path="mcp-registry" element={<Lazy><McpRegistryPage /></Lazy>} />
+            <Route path="gateway/test" element={<Lazy><GatewayTestPage /></Lazy>} />
+            <Route path="gateway/connect" element={<Lazy><GatewayConnectPage /></Lazy>} />
+          </Route>
+          <Route element={<GatewayAccess scope="audit:read" />}>
+            <Route path="gateway/models" element={<Lazy><GatewayModelsPage /></Lazy>} />
+          </Route>
           <Route path="policies" element={<Lazy><PoliciesPage /></Lazy>} />
           <Route path="keys" element={<Lazy><KeysPage /></Lazy>} />
           <Route path="usage" element={<Lazy><UsagePage /></Lazy>} />

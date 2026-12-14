@@ -4,11 +4,13 @@ The scan reads the source with `ast`, so a new code added in those files fails h
 """
 import ast
 from pathlib import Path
+from typing import get_args
 
 import pytest
 
 from gateway.policy import PolicyDocument
 from gateway.reasons import REASONS, all_reasons
+from gateway.types import GatewayRefusal
 from tests.harness import ROOT
 
 pytestmark = pytest.mark.unit
@@ -41,6 +43,9 @@ def emitted_codes(path: Path) -> set[str]:
         elif isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "ALLOW_REASON" for t in node.targets):
             if value := _text(node.value):
                 found.add(value)
+    if path == ROOT / "gateway" / "types.py":
+        # Refusals are constrained by the Action field's literal type at the public authorization seam.
+        found.update(get_args(GatewayRefusal))
     return found
 
 

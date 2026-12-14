@@ -120,23 +120,23 @@ class ModelCaller:
             except CacheUnavailable:
                 limit_check = ModelLimitCheck(ModelLimitOutcome.DEPENDENCY_UNAVAILABLE)
 
-        decision = await enforce(ctx, Action(
-            ActionKind.MODEL_INVOKE, alias, estimated_tokens=estimated_tokens,
-            input_text=input_text, input_origin=input_origin,
-            resolved_model=resolved if failure is None else None,
-            model_failure=failure if isinstance(failure, _CATALOG_FAILURES) else None,
-            model_role=role,
-            model_phase=phase,
-            model_limit_outcome=limit_check.outcome,
-        ))
-        if not decision.allowed and limit_check.lease_id is not None:
-            try:
-                await release_attempt(self.model_limits, limit_check)
-            except CacheUnavailable:
-                self._warn_limit_store(
-                    "release_after_deny", ctx, fingerprint=limit_check.route_fingerprint,
-                    tenant_id=str(limit_check.tenant_id) if limit_check.tenant_id else None,
-                )
+        try:
+            decision = await enforce(ctx, Action(
+                ActionKind.MODEL_INVOKE, alias, estimated_tokens=estimated_tokens,
+                input_text=input_text, input_origin=input_origin,
+                resolved_model=resolved if failure is None else None,
+                model_failure=failure if isinstance(failure, _CATALOG_FAILURES) else None,
+                model_role=role,
+                model_phase=phase,
+                model_limit_outcome=limit_check.outcome,
+                rate=ctx.gateway_call is not None and phase == "attempt",
+                budget=ctx.gateway_call is not None and phase == "attempt",
+            ))
+        except asyncio.CancelledError:
+            await self._release(ctx, limit_check, release_trial=True)
+            raise
+        if not decision.allowed:
+            await self._release(ctx, limit_check, release_trial=True)
         return decision, resolved, limit_check
 
     async def admit(
@@ -160,6 +160,13 @@ class ModelCaller:
             raise RuntimeError("unreachable: allowed admission without a resolved model")
         return resolved
 
+    async def _release(self, ctx: EnforcementContext, check: ModelLimitCheck, *, release_trial: bool) -> None:
+        try:
+            await release_attempt(self.model_limits, check, release_trial=release_trial)
+        except CacheUnavailable:
+            self._warn_limit_store("release", ctx, fingerprint=check.route_fingerprint,
+                                   tenant_id=str(check.tenant_id) if check.tenant_id else None)
+
     async def _attempt(
         self,
         ctx: EnforcementContext,
@@ -171,7 +178,8 @@ class ModelCaller:
         input_text: str | None,
         input_origin: Literal["caller", "platform"],
         role: Literal["primary", "verifier"],
-    ) -> tuple[T, ResolvedModel, ModelLimitCheck]:
+        before_dispatch: Callable[[Decision, ResolvedModel], Awaitable[None]] | None = None,
+    ) -> tuple[T, ResolvedModel, Decision]:
         decision, resolved, limit_check = await self._decide(
             ctx, alias, use, "attempt", estimated_tokens=estimated_tokens,
             input_text=input_text, input_origin=input_origin,
@@ -181,38 +189,35 @@ class ModelCaller:
             raise GatewayDenied(decision)
         if resolved is None:
             raise RuntimeError("unreachable: allowed attempt without a resolved model")
+        started_provider = False
+        recorded_outcome = False
         try:
+            if before_dispatch is not None:
+                await before_dispatch(decision, resolved)
+            started_provider = True
             result = await asyncio.wait_for(invoke(resolved), timeout=self.settings.model_call_timeout_seconds)
             if limit_check.route_fingerprint is not None:
+                recorded_outcome = True
                 try:
                     await self.model_limits.record_success(limit_check.route_fingerprint)
                 except CacheUnavailable:
                     self._warn_limit_store("record_success", ctx, fingerprint=limit_check.route_fingerprint)
-            return result, resolved, limit_check
+            return result, resolved, decision
+        except GatewayDenied:
+            raise
         except Exception as exc:
-            if limit_check.route_fingerprint is not None:
-                if self._is_rate_limit(exc) or isinstance(exc, EmbeddingDimensionMismatch):
-                    if limit_check.half_open_trial:
-                        try:
-                            await self.model_limits.release_trial(limit_check.route_fingerprint)
-                        except CacheUnavailable:
-                            self._warn_limit_store("release_trial", ctx, fingerprint=limit_check.route_fingerprint)
-                else:
-                    try:
-                        await self.model_limits.record_failure(limit_check.route_fingerprint)
-                    except CacheUnavailable:
-                        self._warn_limit_store("record_failure", ctx, fingerprint=limit_check.route_fingerprint)
+            if (
+                started_provider and limit_check.route_fingerprint is not None
+                and not self._is_rate_limit(exc) and not isinstance(exc, EmbeddingDimensionMismatch)
+            ):
+                recorded_outcome = True
+                try:
+                    await self.model_limits.record_failure(limit_check.route_fingerprint)
+                except CacheUnavailable:
+                    self._warn_limit_store("record_failure", ctx, fingerprint=limit_check.route_fingerprint)
             raise _ResolvedFailure(resolved, exc) from None
         finally:
-            if limit_check.lease_id is not None:
-                try:
-                    await release_attempt(self.model_limits, limit_check)
-                except CacheUnavailable:
-                    # The lease's score expiry bounds a lost release when Valkey is unavailable.
-                    self._warn_limit_store(
-                        "release", ctx, fingerprint=limit_check.route_fingerprint,
-                        tenant_id=str(limit_check.tenant_id) if limit_check.tenant_id else None,
-                    )
+            await self._release(ctx, limit_check, release_trial=not recorded_outcome)
 
     @staticmethod
     def _is_rate_limit(error: Exception) -> bool:
@@ -319,6 +324,35 @@ class ModelCaller:
             alias, resolved.identity.provider, ctx.execution_id, type(error).__name__,
             error.expected_dim, error.returned_dim,
         )
+
+    async def proxy_attempt(
+        self,
+        ctx: EnforcementContext,
+        aliases: Sequence[str],
+        use: ModelUse,
+        invoke: Callable[[ResolvedModel], Awaitable[T]],
+        before_dispatch: Callable[[Decision, ResolvedModel], Awaitable[None]],
+        *,
+        estimated_tokens: int,
+        input_text: str,
+    ) -> tuple[T, ResolvedModel, Decision]:
+        """Try configured routes. After any physical call, its outcome belongs to this attempt."""
+        last_breaker: GatewayDenied | None = None
+        for alias in aliases:
+            try:
+                return await self._attempt(
+                    ctx, alias, use, invoke, estimated_tokens=estimated_tokens, input_text=input_text,
+                    input_origin="caller", role="primary", before_dispatch=before_dispatch,
+                )
+            except GatewayDenied as exc:
+                if exc.decision.reason != "model_breaker_open":
+                    raise
+                last_breaker = exc
+            except _ResolvedFailure as exc:
+                raise ModelCallFailed(alias, self._category(exc.cause)) from None
+        if last_breaker is not None:
+            raise last_breaker
+        raise ValueError("No routes configured for this model operation")
 
     async def complete(
         self,

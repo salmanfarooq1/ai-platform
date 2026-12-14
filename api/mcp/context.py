@@ -5,10 +5,9 @@ read it, so the tenant always comes from the credential and never from a tool ar
 """
 import json
 from contextvars import ContextVar
-from typing import Any
+from dataclasses import dataclass
 from uuid import UUID
 
-from api.mcp.server import mcp
 from api.observability import current_request_id, current_trace_id
 from core.database.tenant import DbPool
 from core.identity.models import Principal, Scope
@@ -18,16 +17,23 @@ from ports import Adapters
 current_principal: ContextVar[Principal | None] = ContextVar("mcp_principal", default=None)
 
 
+@dataclass(frozen=True)
+class McpContext:
+    runtime: GatewayRuntime
+    adapters: Adapters
+
+
+current_mcp_context: ContextVar[McpContext | None] = ContextVar("mcp_context", default=None)
+
+
 def session_pool() -> DbPool | None:
-    ctx: dict[str, Any] = mcp._dependency_overrides.get("app_context", {})
-    pool: DbPool | None = ctx.get("pool")
-    return pool
+    ctx = current_mcp_context.get()
+    return ctx.runtime.pool if ctx is not None else None
 
 
 def session_adapters() -> Adapters | None:
-    ctx: dict[str, Any] = mcp._dependency_overrides.get("app_context", {})
-    adapters: Adapters | None = ctx.get("adapters")
-    return adapters
+    ctx = current_mcp_context.get()
+    return ctx.adapters if ctx is not None else None
 
 
 def session_tenant() -> UUID | None:
@@ -53,13 +59,10 @@ async def gate(*actions: Action) -> EnforcementContext:
     Every MCP tool and resource goes through this before it touches data. A deny raises `GatewayDenied`,
     which the MCP server reports to the client as a tool error. The caller must check scope and principal first.
     """
-    principal, pool, adapters = current_principal.get(), session_pool(), session_adapters()
-    if principal is None or pool is None or adapters is None:
-        raise RuntimeError("gate() needs a session principal, a pool and adapters")  # callers check them first
-    ctx = await build_context(
-        GatewayRuntime(pool, adapters.cache, decisions=adapters.decisions,
-                       enabled_modules=mcp._dependency_overrides.get("app_context", {}).get("enabled_modules", frozenset()),
-                       events=adapters.events), principal, current_request_id(), current_trace_id())
+    principal, context = current_principal.get(), current_mcp_context.get()
+    if principal is None or context is None or context.runtime.pool is None:
+        raise RuntimeError("gate() needs a session principal and an app context")
+    ctx = await build_context(context.runtime, principal, current_request_id(), current_trace_id())
     for action in actions:
         await require(ctx, action)
     return ctx
