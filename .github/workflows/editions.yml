@@ -33,6 +33,8 @@ jobs:
       with:
         groups: dev
     - name: Set up database
+      env:
+        POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
       run: scripts/setup_db.sh
     - name: Smoke edition
       run: scripts/ci/edition_smoke.sh '${{ matrix.edition }}'

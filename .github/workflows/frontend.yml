@@ -111,7 +111,7 @@ jobs:
     - changes
     if: ${{ needs.changes.outputs.frontend == 'true' }}
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs:
     - changes
     - build
@@ -157,7 +157,7 @@ jobs:
         retention-days: 7
     if: ${{ needs.changes.outputs.frontend == 'true' }}
   lighthouse:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs:
     - changes
     - build
